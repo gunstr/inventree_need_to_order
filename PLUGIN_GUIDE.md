@@ -1,4 +1,4 @@
-# Need To Order Plugin - First Draft Guide
+# Need To Order Plugin Guide
 
 ## Overview
 
@@ -101,30 +101,14 @@ Quantities may be fractional; summary totals include only displayed parts.
 
 ## Installation & Setup
 
-1. **Copy the plugin** to your InvenTree plugins directory
-2. **Build the frontend**:
-   ```bash
-   cd frontend
-   npm install
-   npm run build
-   ```
-3. **Install the Python plugin** (follow InvenTree plugin installation guide)
-4. **Enable the plugin** in InvenTree settings
-5. **Enable URL integration** in the plugin settings
-6. **Refresh the dashboard** to see the widget
-
-After rebuilding the frontend, collect the updated assets from the InvenTree
-repository root with its Python environment active:
-
-```bash
-python src/backend/InvenTree/manage.py shell -c "from plugin.staticfiles import copy_plugin_static_files; copy_plugin_static_files('need-to-order')"
-```
-
-Refresh the dashboard afterward to load the updated bundle.
+See the [installation instructions](README.md#installation).
 
 ## API Endpoint
 
 ### GET `/plugin/need-to-order/api/need-to-order/`
+
+The endpoint requires authentication but does not perform additional per-model
+permission checks.
 
 **Response Format**:
 ```json
@@ -155,7 +139,7 @@ Refresh the dashboard afterward to load the updated bundle.
 - `part_id`: Unique identifier for the part
 - `part_name`: Name of the part
 - `part_description`: Description of the part
-- `part_image_url`: URL to part image (may be empty)
+- `part_image_url`: Currently empty
 - `required`: Remaining unconsumed quantity from selected build lines
 - `allocated`: Quantity allocated to those build lines
 - `in_stock`: Physical in-stock quantity of the exact part
@@ -164,36 +148,13 @@ Refresh the dashboard afterward to load the updated bundle.
 - `on_order`: Total quantity in active purchase orders not yet received
 - `need_to_order`: Calculated quantity that needs to be ordered
 - `total_count`: Number of parts that need to be ordered
-- `total_deficit`: Sum of all deficits
-- `total_on_order`: Sum of all on-order quantities
-- `total_need_to_order`: Sum of all need-to-order quantities
-
-## Future Enhancements
-
-Potential improvements for future versions:
-
-1. **Supplier Information**: Show preferred suppliers for each part
-2. **Quick Create PO**: Button to quickly create purchase orders
-3. **Part Search/Filter**: Search or filter the parts table
-4. **Lead Time**: Show expected lead times from suppliers
-5. **Stock History**: Display historical stock levels
-6. **Notifications**: Alert when parts are needed urgently
-7. **Scheduled Recalculation**: Auto-refresh at intervals
-8. **Export to CSV**: Export the parts list
-9. **Part Groups/Categories**: Filter by category
-10. **Supplier Pricing**: Show current pricing information
-11. **Multi-select**: Select multiple parts for bulk actions
-12. **Status Colors**: Color-code parts by urgency
+- `total_deficit`: Sum of deficits for displayed parts
+- `total_on_order`: Sum of on-order quantities for displayed parts
+- `total_need_to_order`: Sum of need-to-order quantities for displayed parts
 
 ## Configuration
 
-Currently, the plugin has minimal configuration needed. Future versions could include:
-
-- Minimum threshold for displaying parts
-- Status filtering for build orders
-- Status filtering for purchase orders
-- Auto-refresh interval
-- Display preferences
+The calculation has no plugin-specific configuration options.
 
 ## Troubleshooting
 
@@ -204,12 +165,14 @@ Currently, the plugin has minimal configuration needed. Future versions could in
 
 ### Error Messages
 - If you see authentication errors, ensure you're logged in
-- If you see network errors, check that the plugin is properly installed
-- Check browser console for detailed error information
+- Check that the plugin and URL integration are enabled
+- Check the browser network tab, browser console and InvenTree server logs
+- After rebuilding the frontend, collect the updated assets as described in the
+  [installation instructions](README.md#installation)
 
 ### Performance
-- For very large numbers of parts or build orders, calculation may take a few seconds
-- Consider archiving old build orders to improve performance
+- Calculation time depends on the number of active build lines, stock items and
+  purchase-order lines. Measure it with representative data in a test instance.
 
 ## Technical Details
 
@@ -225,11 +188,3 @@ The plugin currently considers:
 
 ### Sorting
 Results are sorted by `need_to_order` in descending order, so the most urgently needed parts appear first.
-
-## License
-
-MIT License - See LICENSE file for details
-
-## Author
-
-gunstr

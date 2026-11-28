@@ -1,17 +1,23 @@
 # Need To Order Plugin - Testing Guide
 
+Use an isolated test instance and test data for these scenarios. Do not modify
+production orders or stock to perform them.
+
 ## Pre-Testing Checklist
 
 ### Prerequisites
 - [ ] InvenTree instance is running and accessible
 - [ ] You have admin/staff access to InvenTree
-- [ ] Plugin is installed in the plugins directory
+- [ ] Plugin is installed in InvenTree
 - [ ] Plugin is enabled in InvenTree settings
 - [ ] URL integration is enabled
+- [ ] Plugin UI integration is enabled
 
 ## Setup Test Data
 
-Before testing, ensure you have:
+Before testing, ensure there are no other pending or production builds in the
+test instance, no other active purchase orders for the test parts, and no
+existing allocations or additional usable stock for those parts.
 
 ### 1. Create Test Parts
 Create several parts in InvenTree with different stock levels:
@@ -62,11 +68,12 @@ Expected On Order:
 1. Navigate to InvenTree Dashboard
 2. Locate the "Need To Order" widget
 3. Click "Calculate & View Parts" button
-4. Verify modal opens with data
+4. Verify the empty-results message
+5. Reduce Part A's purchase order quantity to 30 and calculate again
 
 **Expected Results**:
 - No parts are displayed: each requirement is covered by stock and/or orders.
-- Reduce Part A's purchase order quantity to 30. Part A should then show:
+- After reducing the purchase order quantity, Part A should show:
   Required 50, Allocated 0, In Stock 10, Available 10, Deficit 40,
   On Order 30, Need To Order 10.
 
@@ -74,7 +81,7 @@ Expected On Order:
 **Objective**: Verify UI displays correctly
 
 **Steps**:
-1. Click "Calculate & View Parts"
+1. Use the shortage created in Test 1 and click "Calculate & View Parts"
 2. Wait for modal to open
 3. Verify all columns are visible:
    - Part Name
@@ -90,7 +97,7 @@ Expected On Order:
 **Expected Results**:
 - [ ] Modal title shows "Need To Order"
 - [ ] Summary section shows totals (4 cards)
-- [ ] Table displays all parts
+- [ ] Table displays the parts that still need ordering
 - [ ] Numbers formatted with thousand separators
 - [ ] "Need To Order" values highlighted in red
 - [ ] All rows have "View" buttons
@@ -113,8 +120,8 @@ Expected On Order:
 **Objective**: Verify error messages display correctly
 
 **Steps**:
-1. Close modal if open
-2. Temporarily break the API endpoint (e.g., in Django debug mode)
+1. Close the modal if open
+2. In the test instance, use browser developer tools to block the plugin API request
 3. Click "Calculate & View Parts"
 4. Wait for the error
 
@@ -128,7 +135,7 @@ Expected On Order:
 **Objective**: Verify behavior when no parts need ordering
 
 **Steps**:
-1. Archive or complete all build orders
+1. Use a test instance with no pending or production builds
 2. Click "Calculate & View Parts"
 3. Result should show no parts
 
@@ -145,7 +152,7 @@ Expected On Order:
 2. Wait for modal
 3. Close modal
 4. Click "Calculate & View Parts" again
-5. Modify build order quantities in another browser tab
+5. Close the modal and modify test data in another browser tab
 6. Click "Calculate & View Parts" again
 7. Verify new data is displayed
 
@@ -166,13 +173,13 @@ Expected On Order:
 5. Measure response time
 
 **Expected Results**:
-- [ ] Response completes in < 5 seconds
+- [ ] Record the response time and compare it with your deployment's needs
 - [ ] Browser doesn't freeze
 - [ ] All data displayed correctly
 - [ ] Scrolling is smooth
 
-### Test 8: Permission Check
-**Objective**: Verify plugin respects user permissions
+### Test 8: Authentication Check
+**Objective**: Verify the endpoint requires authentication
 
 **Steps**:
 1. Log out or use incognito mode
@@ -186,6 +193,8 @@ Expected On Order:
 - [ ] Non-authenticated users can't access
 - [ ] All authenticated users can see widget
 - [ ] API requires authentication
+
+The plugin does not apply additional per-model permission checks.
 
 ## Browser Compatibility Testing
 
@@ -234,6 +243,14 @@ Aggregated On Order: 20 + 20 = 40
 Expected Need to Order: 65 - 40 = 25 ✓
 ```
 
+**Test Case 3**:
+```
+Required 100, allocated to selected builds 20
+In Stock 50, including 5 allocated elsewhere → Available 25
+Deficit: 100 - 20 - 25 = 55
+On Order 10 → Need to Order 45
+```
+
 ## Regression Testing Checklist
 
 After each change, verify:
@@ -273,7 +290,7 @@ When testing is complete, provide:
 ## Notes
 
 - Backend calculations are deterministic - same data should always produce same results
-- Frontend is stateless - each calculation fetches fresh data
+- Each calculation fetches fresh data
 - No data is modified by the plugin (read-only operation)
 - Build orders and purchase orders must have correct status for inclusion
 - Partial quantities are handled correctly (consumed < quantity)
