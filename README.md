@@ -11,28 +11,36 @@ Enable plugin support in InvenTree and follow the
 for your deployment. The plugin has been exercised against an InvenTree 1.8
 development instance; compatibility with other versions has not been verified.
 
-### Build and install from a source checkout
+### Install from GitHub
 
-The generated frontend assets are not tracked in the repository. Build them
-**before** installing or creating a distributable package from source:
+In InvenTree's Plugin Manager, add a plugin with:
+
+- **Package name:** `inventree-need-to-order`
+- **Source URL:** `git+https://github.com/gunstr/inventree_need_to_order.git`
+- **Version:** leave blank
+
+Select **Confirm plugin installation** and click **Install**. Once installed,
+activate **Need To Order** and enable its URL integration. Then use the
+dashboard menu to add the **Need To Order** widget.
+
+To install a specific Git tag or branch, append `@<ref>` to the Source URL.
+The Version field is not used to select a Git ref by the InvenTree version
+tested with this plugin.
+
+The repository includes the built frontend assets, so Node.js is not needed to
+install the plugin. For containers, follow the InvenTree instructions for
+persistent plugin installation.
+
+### Updating the frontend
+
+After changing frontend code, rebuild and commit the generated files in
+`need_to_order/static/` before creating a release:
 
 ```bash
 cd frontend
 npm ci
 npm run build
-cd ..
-python -m pip install .
 ```
-
-Run the install in the Python environment used by InvenTree. Building the
-frontend requires Node.js and npm; installing a package with prebuilt assets
-does not. For containers, use a persistent plugin installation method appropriate
-to your deployment rather than installing only into an ephemeral container.
-After a command-line installation, restart both the InvenTree web server and
-background worker as described in the InvenTree instructions.
-
-In the plugin settings, enable **Need To Order** and its URL integration. Then
-use the dashboard menu to add the **Need To Order** widget.
 
 If frontend assets are rebuilt in an InvenTree development checkout, collect
 the updated plugin assets from the InvenTree repository root with its Python
