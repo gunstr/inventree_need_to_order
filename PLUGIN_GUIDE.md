@@ -90,7 +90,7 @@ Quantities may be fractional; summary totals include only displayed parts.
       - View button to navigate to part details
     - Sorted by Need to Order (descending)
     - Striped rows with hover highlighting
-    - Responsive scrolling on small screens
+    - Modal grows with the table; scroll horizontally when it exceeds the screen
 
 #### User Interactions
 - Click "Calculate & View Parts" button to fetch and display data

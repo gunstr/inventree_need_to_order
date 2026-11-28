@@ -121,7 +121,7 @@ function NeedToOrderDashboardItem({
         opened={modalOpened}
         onClose={() => setModalOpened(false)}
         title={pluginName}
-        size='xl'
+        styles={{ content: { flex: '0 1 auto', width: 'max-content' } }}
       >
         <Stack gap='md'>
           {/* Summary section */}
