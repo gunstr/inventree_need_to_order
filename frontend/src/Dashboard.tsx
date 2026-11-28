@@ -1,38 +1,264 @@
-// Import for type checking
+// Import for type checking and utilities
 import {
   checkPluginVersion,
   type InvenTreePluginContext
 } from '@inventreedb/ui';
-import { Button, SimpleGrid, Text } from '@mantine/core';
+import {
+  Alert,
+  Badge,
+  Button,
+  Group,
+  Loader,
+  Modal,
+  NumberFormatter,
+  Paper,
+  SimpleGrid,
+  Stack,
+  Table,
+  Text
+} from '@mantine/core';
+import { IconAlertCircle, IconPackage } from '@tabler/icons-react';
 import { useState } from 'react';
 
+// Interface for a part that needs to be ordered
+interface PartToOrder {
+  part_id: number;
+  part_name: string;
+  part_description: string;
+  part_image_url: string;
+  deficit: number;
+  on_order: number;
+  need_to_order: number;
+}
+
+// Interface for the API response
+interface NeedToOrderResponse {
+  parts: PartToOrder[];
+  total_count: number;
+  total_deficit: number;
+  total_on_order: number;
+  total_need_to_order: number;
+}
+
 /**
- * Render a custom dashboard item with the provided context
- * Refer to the InvenTree documentation for the context interface
- * https://docs.inventree.org/en/stable/extend/plugins/ui/#plugin-context
+ * Dashboard widget component
  */
 function NeedToOrderDashboardItem({
   context
 }: {
   context: InvenTreePluginContext;
 }) {
-  const [counter, setCounter] = useState<number>(0);
+  const [modalOpened, setModalOpened] = useState<boolean>(false);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
+  const [data, setData] = useState<NeedToOrderResponse | null>(null);
 
-  const pluginName: string = 'NeedToOrder';
+  const pluginName: string = 'Need To Order';
 
-  // Render a simple grid of data
+  /**
+   * Fetch data from the backend API
+   */
+  const handleFetchData = async () => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const response = await context.api.get<NeedToOrderResponse>(
+        '/plugin/need-to-order/api/need-to-order/'
+      );
+
+      if (!response.data || !Array.isArray(response.data.parts)) {
+        throw new Error('Unexpected response from the need to order API');
+      }
+
+      setData(response.data);
+      setModalOpened(true);
+    } catch (err) {
+      const errorMessage =
+        err instanceof Error ? err.message : 'Unknown error occurred';
+      setError(errorMessage);
+      console.error('Error fetching need to order data:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  /**
+   * Navigate to part details page
+   */
+  const handlePartClick = (partId: number) => {
+    const partUrl = `/part/${partId}/`;
+    window.location.href = partUrl;
+  };
+
+  /**
+   * Render the modal with the parts table
+   */
+  const renderModal = () => {
+    if (!data) return null;
+
+    if (data.total_count === 0) {
+      return (
+        <Modal
+          opened={modalOpened}
+          onClose={() => setModalOpened(false)}
+          title={pluginName}
+          size='lg'
+        >
+          <Stack gap='md'>
+            <Alert
+              icon={<IconAlertCircle size={16} />}
+              title='No parts to order'
+            >
+              All build order deficits are currently covered by existing
+              purchase orders.
+            </Alert>
+          </Stack>
+        </Modal>
+      );
+    }
+
+    return (
+      <Modal
+        opened={modalOpened}
+        onClose={() => setModalOpened(false)}
+        title={pluginName}
+        size='xl'
+      >
+        <Stack gap='md'>
+          {/* Summary section */}
+          <Paper withBorder p='md' radius='md'>
+            <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing='sm'>
+              <div>
+                <Text size='sm' color='dimmed'>
+                  Parts to Order
+                </Text>
+                <NumberFormatter value={data.total_count} thousandSeparator />
+              </div>
+              <div>
+                <Text size='sm' color='dimmed'>
+                  Total Deficit
+                </Text>
+                <NumberFormatter value={data.total_deficit} thousandSeparator />
+              </div>
+              <div>
+                <Text size='sm' color='dimmed'>
+                  Total On Order
+                </Text>
+                <NumberFormatter
+                  value={data.total_on_order}
+                  thousandSeparator
+                />
+              </div>
+              <div>
+                <Text size='sm' color='dimmed'>
+                  Total Need To Order
+                </Text>
+                <NumberFormatter
+                  value={data.total_need_to_order}
+                  thousandSeparator
+                />
+              </div>
+            </SimpleGrid>
+          </Paper>
+
+          {/* Parts table */}
+          <div style={{ overflowX: 'auto' }}>
+            <Table striped highlightOnHover>
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>Part Name</Table.Th>
+                  <Table.Th align='right'>Deficit</Table.Th>
+                  <Table.Th align='right'>On Order</Table.Th>
+                  <Table.Th align='right'>Need To Order</Table.Th>
+                  <Table.Th align='center'>Action</Table.Th>
+                </Table.Tr>
+              </Table.Thead>
+              <Table.Tbody>
+                {data.parts.map((part) => (
+                  <Table.Tr key={part.part_id}>
+                    <Table.Td>
+                      <Stack gap={0}>
+                        <Text fw={500}>{part.part_name}</Text>
+                        {part.part_description && (
+                          <Text size='sm' color='dimmed'>
+                            {part.part_description}
+                          </Text>
+                        )}
+                      </Stack>
+                    </Table.Td>
+                    <Table.Td align='right'>
+                      <NumberFormatter value={part.deficit} thousandSeparator />
+                    </Table.Td>
+                    <Table.Td align='right'>
+                      <NumberFormatter
+                        value={part.on_order}
+                        thousandSeparator
+                      />
+                    </Table.Td>
+                    <Table.Td align='right'>
+                      <Badge color='red' variant='light'>
+                        <NumberFormatter
+                          value={part.need_to_order}
+                          thousandSeparator
+                        />
+                      </Badge>
+                    </Table.Td>
+                    <Table.Td align='center'>
+                      <Button
+                        size='sm'
+                        variant='light'
+                        onClick={() => handlePartClick(part.part_id)}
+                      >
+                        View
+                      </Button>
+                    </Table.Td>
+                  </Table.Tr>
+                ))}
+              </Table.Tbody>
+            </Table>
+          </div>
+        </Stack>
+      </Modal>
+    );
+  };
+
+  // Dashboard card summary
   return (
-    <SimpleGrid cols={2} spacing='md'>
-      <Text>Plugin: {pluginName}</Text>
-      <Text>Username: {context.user?.username?.()}</Text>
-      <Text>Counter: {counter}</Text>
-      <Button onClick={() => setCounter(counter + 1)}>+</Button>
-    </SimpleGrid>
+    <Paper withBorder p='md' radius='md'>
+      <Stack gap='md'>
+        <Group justify='space-between' align='center'>
+          <Stack gap={0}>
+            <Group gap='xs'>
+              <IconPackage size={20} />
+              <Text fw={500}>{pluginName}</Text>
+            </Group>
+            <Text size='sm' color='dimmed'>
+              Click to view parts that need to be ordered
+            </Text>
+          </Stack>
+        </Group>
+
+        {error && (
+          <Alert icon={<IconAlertCircle size={16} />} color='red' title='Error'>
+            {error}
+          </Alert>
+        )}
+
+        <Button onClick={handleFetchData} loading={loading} fullWidth>
+          {loading ? <Loader size='xs' /> : 'Calculate & View Parts'}
+        </Button>
+
+        {renderModal()}
+      </Stack>
+    </Paper>
   );
 }
 
-// This is the function which is called by InvenTree to render the actual dashboard
-//  component
+/**
+ * This is the function which is called by InvenTree to render the actual dashboard
+ * component
+ */
 export function RenderNeedToOrderDashboardItem(
   context: InvenTreePluginContext
 ) {

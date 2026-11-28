@@ -1,0 +1,278 @@
+# Need To Order Plugin - Testing Guide
+
+## Pre-Testing Checklist
+
+### Prerequisites
+- [ ] InvenTree instance is running and accessible
+- [ ] You have admin/staff access to InvenTree
+- [ ] Plugin is installed in the plugins directory
+- [ ] Plugin is enabled in InvenTree settings
+- [ ] URL integration is enabled
+
+## Setup Test Data
+
+Before testing, ensure you have:
+
+### 1. Create Test Parts
+Create several parts in InvenTree with different stock levels:
+- Part A: "IC Chip" - Current stock: 10
+- Part B: "Resistor 10k" - Current stock: 50
+- Part C: "Capacitor" - Current stock: 5
+
+### 2. Create Build Orders
+Create assemblies with BOM lines and build orders with statuses **PENDING** or
+**PRODUCTION**. The following quantities describe the resulting build lines
+and their consumed amounts:
+
+**Build Order 1** (PENDING):
+- Part A: Quantity 100, Consumed 80 (Deficit: 20)
+- Part B: Quantity 200, Consumed 150 (Deficit: 50)
+
+**Build Order 2** (PRODUCTION):
+- Part A: Quantity 50, Consumed 20 (Deficit: 30)
+- Part C: Quantity 100, Consumed 90 (Deficit: 10)
+
+Expected Aggregated Deficits:
+- Part A: 50 (20 + 30)
+- Part B: 50
+- Part C: 10
+
+### 3. Create Purchase Orders
+Create purchase orders with status **PENDING** or **PLACED** using supplier
+parts with a pack quantity of 1:
+
+**Purchase Order 1** (PENDING):
+- Part A: Quantity 40, Received 0 (On Order: 40)
+- Part C: Quantity 20, Received 5 (On Order: 15)
+
+**Purchase Order 2** (PLACED):
+- Part B: Quantity 60, Received 0 (On Order: 60)
+
+Expected On Order:
+- Part A: 40
+- Part B: 60
+- Part C: 15
+
+## Testing Scenarios
+
+### Test 1: Basic Calculation
+**Objective**: Verify the plugin calculates correctly
+
+**Steps**:
+1. Navigate to InvenTree Dashboard
+2. Locate the "Need To Order" widget
+3. Click "Calculate & View Parts" button
+4. Verify modal opens with data
+
+**Expected Results**:
+- Modal displays 1 part (Part A)
+- Part B: Deficit 50, On Order 60, Need to Order 0 (not shown, filtered)
+- Part C: Deficit 10, On Order 15, Need to Order 0 (not shown, filtered)
+- Part A: Deficit 50, On Order 40, Need to Order 10 ✓
+
+Adjust test data if needed to have:
+- Part A: Deficit 50, On Order 40, Need: 10 ✓
+- Part B: Deficit 100, On Order 50, Need: 50 ✓
+- Part C: Deficit 20, On Order 10, Need: 10 ✓
+
+### Test 2: Modal Display
+**Objective**: Verify UI displays correctly
+
+**Steps**:
+1. Click "Calculate & View Parts"
+2. Wait for modal to open
+3. Verify all columns are visible:
+   - Part Name
+   - Deficit
+   - On Order
+   - Need To Order (red badge)
+   - View button
+
+**Expected Results**:
+- [ ] Modal title shows "Need To Order"
+- [ ] Summary section shows totals (4 cards)
+- [ ] Table displays all parts
+- [ ] Numbers formatted with thousand separators
+- [ ] "Need To Order" values highlighted in red
+- [ ] All rows have "View" buttons
+- [ ] Table is scrollable on mobile
+
+### Test 3: Part Navigation
+**Objective**: Verify clicking View button navigates correctly
+
+**Steps**:
+1. With modal open, click "View" button on any part
+2. Browser should navigate to part details page
+
+**Expected Results**:
+- [ ] Browser URL changes to `/part/{part_id}/`
+- [ ] Part details page loads correctly
+- [ ] Part information matches what was shown in table
+
+### Test 4: Error Handling
+**Objective**: Verify error messages display correctly
+
+**Steps**:
+1. Close modal if open
+2. Temporarily break the API endpoint (e.g., in Django debug mode)
+3. Click "Calculate & View Parts"
+4. Wait for the error
+
+**Expected Results**:
+- [ ] Loading spinner shows during calculation
+- [ ] Error alert appears if request fails
+- [ ] Error message is descriptive
+- [ ] Browser console shows error details
+
+### Test 5: Empty Results
+**Objective**: Verify behavior when no parts need ordering
+
+**Steps**:
+1. Archive or complete all build orders
+2. Click "Calculate & View Parts"
+3. Result should show no parts
+
+**Expected Results**:
+- [ ] Modal opens
+- [ ] "No parts to order" message displays
+- [ ] Table is hidden or empty
+- [ ] Summary shows all zeros
+
+### Test 6: Multiple Recalculations
+**Objective**: Verify plugin can recalculate multiple times
+
+**Steps**:
+1. Click "Calculate & View Parts"
+2. Wait for modal
+3. Close modal
+4. Click "Calculate & View Parts" again
+5. Modify build order quantities in another browser tab
+6. Click "Calculate & View Parts" again
+7. Verify new data is displayed
+
+**Expected Results**:
+- [ ] Each calculation fetches fresh data
+- [ ] Changes to build orders are reflected
+- [ ] No stale data is shown
+- [ ] Loading state works consistently
+
+### Test 7: Performance
+**Objective**: Verify performance with larger datasets
+
+**Steps**:
+1. Create 50+ test parts
+2. Create 10+ build orders
+3. Create 20+ purchase orders
+4. Click "Calculate & View Parts"
+5. Measure response time
+
+**Expected Results**:
+- [ ] Response completes in < 5 seconds
+- [ ] Browser doesn't freeze
+- [ ] All data displayed correctly
+- [ ] Scrolling is smooth
+
+### Test 8: Permission Check
+**Objective**: Verify plugin respects user permissions
+
+**Steps**:
+1. Log out or use incognito mode
+2. Try to access dashboard without logging in
+3. Log in as non-staff user
+4. Verify widget is visible
+5. Click "Calculate & View Parts"
+
+**Expected Results**:
+- [ ] Dashboard requires authentication
+- [ ] Non-authenticated users can't access
+- [ ] All authenticated users can see widget
+- [ ] API requires authentication
+
+## Browser Compatibility Testing
+
+Test in different browsers:
+- [ ] Chrome/Chromium
+- [ ] Firefox
+- [ ] Safari
+- [ ] Edge
+- [ ] Mobile Safari
+- [ ] Chrome Mobile
+
+## Responsiveness Testing
+
+Test on different screen sizes:
+- [ ] Desktop (1920x1080)
+- [ ] Tablet (768x1024)
+- [ ] Mobile (375x667)
+
+Verify:
+- [ ] Modal size adjusts appropriately
+- [ ] Table scrolls horizontally on small screens
+- [ ] All buttons are clickable on touch devices
+- [ ] Text is readable at all sizes
+
+## Data Validation
+
+Verify calculations with known values:
+
+**Test Case 1**:
+```
+Build line: Part X, Qty 100, Consumed 60 → Deficit 40
+Purchase Order: Part X, Qty 20, Received 0 → On Order 20
+Expected Need to Order: 40 - 20 = 20 ✓
+```
+
+**Test Case 2**:
+```
+Build line 1: Part Y, Qty 50, Consumed 10 → Deficit 40
+Build line 2: Part Y, Qty 30, Consumed 5 → Deficit 25
+Aggregated Deficit: 40 + 25 = 65
+Purchase Order 1: Part Y, Qty 30, Received 10 → On Order 20
+Purchase Order 2: Part Y, Qty 20, Received 0 → On Order 20
+Aggregated On Order: 20 + 20 = 40
+Expected Need to Order: 65 - 40 = 25 ✓
+```
+
+## Regression Testing Checklist
+
+After each change, verify:
+- [ ] Dashboard still loads
+- [ ] Widget is visible
+- [ ] "Calculate & View Parts" button works
+- [ ] Modal opens and closes correctly
+- [ ] Table displays data
+- [ ] Part navigation works
+- [ ] No JavaScript errors in console
+- [ ] API endpoint returns valid JSON
+- [ ] All calculations are correct
+
+## Troubleshooting During Testing
+
+| Issue | Solution |
+|-------|----------|
+| Widget not visible | Check plugin is enabled in settings |
+| Button does nothing | Check browser console for errors, verify API endpoint |
+| Modal doesn't open | Check network tab in DevTools, verify backend is running |
+| Data not updating | Try refreshing page, check calculation in SQL query |
+| Performance issues | Check database query performance, limit test data |
+| Styling looks wrong | Clear browser cache, rebuild frontend |
+
+## Submitting Test Results
+
+When testing is complete, provide:
+1. Environment details (Python version, InvenTree version)
+2. Number of test parts/build orders/purchase orders created
+3. Test scenarios passed/failed
+4. Any errors or unexpected behaviors
+5. Performance measurements
+6. Browser/device combinations tested
+7. Screenshots of key screens
+8. Any console errors or warnings
+
+## Notes
+
+- Backend calculations are deterministic - same data should always produce same results
+- Frontend is stateless - each calculation fetches fresh data
+- No data is modified by the plugin (read-only operation)
+- Build orders and purchase orders must have correct status for inclusion
+- Partial quantities are handled correctly (consumed < quantity)
