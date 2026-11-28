@@ -4,6 +4,12 @@ An InvenTree dashboard widget that identifies components to order for active
 builds, accounting for allocations, available stock and outstanding purchases.
 Results are calculated on demand and do not modify inventory or orders.
 
+## Development notes
+
+The boilerplate for this plugin was generated using the [InvenTree plugin creator](https://github.com/inventree/plugin-creator).
+
+Most of the initial application implementation has then been done by Copilot, with some manual adjustments and improvements.
+
 ## Installation
 
 Enable plugin support in InvenTree and follow the
