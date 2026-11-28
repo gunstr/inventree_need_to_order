@@ -17,6 +17,10 @@ class PartToOrderSerializer(serializers.Serializer):
             "part_name",
             "part_description",
             "part_image_url",
+            "required",
+            "allocated",
+            "in_stock",
+            "available",
             "deficit",
             "on_order",
             "need_to_order",
@@ -48,12 +52,44 @@ class PartToOrderSerializer(serializers.Serializer):
         help_text="URL to the part's image.",
     )
 
+    required = serializers.DecimalField(
+        max_digits=50,
+        decimal_places=15,
+        coerce_to_string=False,
+        label="Required",
+        help_text="Remaining quantity required by the selected build orders.",
+    )
+
+    allocated = serializers.DecimalField(
+        max_digits=50,
+        decimal_places=15,
+        coerce_to_string=False,
+        label="Allocated",
+        help_text="Stock allocated to the selected build lines.",
+    )
+
+    in_stock = serializers.DecimalField(
+        max_digits=50,
+        decimal_places=15,
+        coerce_to_string=False,
+        label="In Stock",
+        help_text="Physical in-stock quantity of this exact part.",
+    )
+
+    available = serializers.DecimalField(
+        max_digits=50,
+        decimal_places=15,
+        coerce_to_string=False,
+        label="Available",
+        help_text="In-stock quantity not allocated to builds or orders.",
+    )
+
     deficit = serializers.DecimalField(
         max_digits=50,
         decimal_places=15,
         coerce_to_string=False,
         label="Deficit",
-        help_text="The deficit quantity (required for build orders).",
+        help_text="Remaining requirement after allocations and available stock.",
     )
 
     on_order = serializers.DecimalField(

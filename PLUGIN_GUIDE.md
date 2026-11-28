@@ -11,22 +11,32 @@ The **Need To Order** plugin is an InvenTree plugin that helps you identify part
 The plugin calculates which parts need to be ordered using the following logic:
 
 1. **Identify Active Build Orders**: Fetches all build orders with status `PENDING` or `PRODUCTION`
-2. **Calculate Deficits**: For each build line, calculates: `deficit = quantity - consumed`
-3. **Aggregate by Part**: Groups all deficits by part ID, summing them together
-4. **Subtract On-Order Quantities**: For each part, subtracts unreceived quantities from purchase orders (status `PENDING` or `PLACED`), converted from supplier packs to base units
-5. **Calculate Need to Order**: `need_to_order = max(0, deficit - on_order)`
+2. **Calculate Requirements**: For each build line, calculates `required = max(0, quantity - consumed)`
+3. **Subtract Allocations**: Subtracts stock allocated to each selected build line, capped at that line's remaining requirement
+4. **Subtract Available Stock**: Subtracts unallocated in-stock quantity of the exact part
+5. **Subtract On-Order Quantities**: Subtracts unreceived quantities from purchase orders (status `PENDING` or `PLACED`), converted from supplier packs to base units
 6. **Filter Results**: Only includes parts where `need_to_order > 0`
 
 ### Formula
 
 For each part:
 ```
-Deficit = sum of unconsumed quantities across all build lines for that part
+Required = sum of max(0, quantity - consumed) across the selected build lines
+Allocated = stock allocated to those build lines
+In Stock = physical in-stock quantity of the exact part, including allocated stock
+Available = in-stock quantity not allocated to builds, sales, or transfer orders
+Deficit = max(0, sum(max(0, line required - line allocated)) - Available)
 On Order = sum of unreceived quantities in supplier packs converted to base units
 Need to Order = max(0, Deficit - On Order)
 ```
 
-Available stock and allocations are not subtracted. Held orders are excluded.
+The per-line cap prevents excess allocation on one build from covering another.
+Allocated shows the actual quantity, including any excess. Stock and purchase
+orders are matched to the exact part; unallocated variant or substitute stock is
+not included automatically, although variant or substitute stock already allocated
+to a selected build line is counted. Held build orders and purchase orders are
+excluded, but allocations to held builds or open held sales/transfer orders still
+reduce Available.
 Quantities may be fractional; summary totals include only displayed parts.
 
 ## Components
@@ -73,6 +83,7 @@ Quantities may be fractional; summary totals include only displayed parts.
   - **Parts Table**: 
     - Displays each part with:
       - Part Name and Description
+      - Required, Allocated, In Stock, and Available quantities
       - Deficit quantity
       - On Order quantity
       - Need to Order (highlighted in red badge)
@@ -124,15 +135,19 @@ Refresh the dashboard afterward to load the updated bundle.
       "part_name": "Resistor 10k",
       "part_description": "Carbon film resistor",
       "part_image_url": "",
+      "required": 130,
+      "allocated": 20,
+      "in_stock": 30,
+      "available": 10,
       "deficit": 100,
       "on_order": 50,
       "need_to_order": 50
     }
   ],
-  "total_count": 5,
-  "total_deficit": 500,
-  "total_on_order": 200,
-  "total_need_to_order": 300
+  "total_count": 1,
+  "total_deficit": 100,
+  "total_on_order": 50,
+  "total_need_to_order": 50
 }
 ```
 
@@ -141,7 +156,11 @@ Refresh the dashboard afterward to load the updated bundle.
 - `part_name`: Name of the part
 - `part_description`: Description of the part
 - `part_image_url`: URL to part image (may be empty)
-- `deficit`: Total unconsumed quantity from active build lines
+- `required`: Remaining unconsumed quantity from selected build lines
+- `allocated`: Quantity allocated to those build lines
+- `in_stock`: Physical in-stock quantity of the exact part
+- `available`: In-stock quantity not allocated to builds or orders
+- `deficit`: Remaining requirement after selected-build allocations and available stock
 - `on_order`: Total quantity in active purchase orders not yet received
 - `need_to_order`: Calculated quantity that needs to be ordered
 - `total_count`: Number of parts that need to be ordered
@@ -181,7 +200,7 @@ Currently, the plugin has minimal configuration needed. Future versions could in
 ### No Parts Displayed
 - Check that there are active build orders (PENDING or PRODUCTION status)
 - Verify build lines have unconsumed quantities
-- Ensure purchase orders with similar quantities are not suppressing all deficits
+- Check whether allocations, available stock, or purchase orders cover the requirement
 
 ### Error Messages
 - If you see authentication errors, ensure you're logged in
@@ -201,6 +220,7 @@ The plugin currently considers:
 
 ### Quantity Calculation
 - Build lines: Uses the difference between `quantity` and `consumed`
+- In-stock quantities use InvenTree's in-stock filter and exclude allocated quantities from Available
 - Purchase order lines: Converts `quantity - received` from packs to base units
 
 ### Sorting

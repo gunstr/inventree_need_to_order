@@ -46,8 +46,8 @@
 │  │  │    └─ Fetch all BuildLine records                  │  │
 │  │  │                                                     │  │
 │  │  │ 2. Calculate Deficits                              │  │
-│  │  │    ├─ For each build line: deficit = qty - consumed │ │
-│  │  │    └─ Aggregate by part_id                         │  │
+│  │  │    ├─ Subtract consumed and line allocations       │  │
+│  │  │    └─ Aggregate by part and subtract available stock │ │
 │  │  │                                                     │  │
 │  │  │ 3. Query Active Purchase Orders                    │  │
 │  │  │    ├─ Status: PENDING, PLACED                      │  │
@@ -118,8 +118,7 @@ NeedToOrderDashboardItem
 │  │  ├─ Set loading = false
 │  │  └─ Set data or error
 │  │
-│  └─ handlePartClick(partId)
-│     └─ Navigate to part details
+│  └─ View links navigate to part details
 │
 ├─ Rendering:
 │  ├─ Dashboard Card (always visible)
@@ -153,9 +152,12 @@ NeedToOrderView extends APIView
    │  │  └─ Fetch all BuildLine records
    │  │
    │  └─ For each build item:
-   │     ├─ Calculate deficit = quantity - consumed
+   │     ├─ Subtract consumed and allocated quantities
    │     ├─ Initialize or update parts_data[part_id]
-   │     └─ Aggregate deficit += deficit
+   │     └─ Aggregate remaining requirements by part
+   │
+   ├─ Fetch in-stock items and subtract their allocations
+   │  └─ Subtract available stock from remaining requirements
    │
    ├─ Step 2: Fetch Active Purchase Orders
    │  ├─ Filter by status (PENDING, PLACED)
@@ -242,6 +244,7 @@ Part
    │  │  ├─ part_id
    │  │  ├─ part_name
    │  │  ├─ part_description
+   │  │  ├─ required, allocated, in_stock, available
    │  │  ├─ deficit
    │  │  ├─ on_order
    │  │  └─ need_to_order
@@ -281,9 +284,10 @@ Part
 - Aligns with workflow (not interested in historical data)
 - On-hold orders are excluded
 
-The calculation does not subtract stock on hand or allocations. Quantities can
-be fractional, and purchase order quantities are converted from supplier packs
-to base units.
+The calculation subtracts selected-build allocations and unallocated in-stock
+quantity without double-counting. Quantities can be fractional. Purchase order
+quantities are converted from supplier packs to base units. Stock is matched to
+the exact part; unallocated variant and substitute stock is not included.
 
 ### 3. Aggregation Strategy
 **Decision**: Use dictionary aggregation rather than complex queries

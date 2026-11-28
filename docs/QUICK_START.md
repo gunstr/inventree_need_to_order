@@ -103,7 +103,8 @@ replace a previously collected bundle.
 **Simple Formula:**
 ```
 For each part in active build orders:
-  - Calculate how much is needed (Deficit)
+  - Calculate unconsumed requirements and subtract build-line allocations
+  - Subtract unallocated, available stock to get Deficit
   - Subtract what's already on order (On Order)
   - If result > 0, it needs to be ordered
   
@@ -117,8 +118,8 @@ Need to Order = max(0, Deficit - On Order)
 
 2. **Backend analyzes active build orders**
    - Finds all build orders with PENDING or PRODUCTION status
-   - For each build line, calculates: `Deficit = Quantity - Consumed`
-   - Sums up deficits by part ID
+   - Calculates each line's unconsumed requirement and subtracts its allocated stock
+   - Sums up remaining needs by part ID, then subtracts available stock
 
 3. **Backend checks active purchase orders**
    - Finds all purchase orders with PENDING or PLACED status
@@ -132,7 +133,7 @@ Need to Order = max(0, Deficit - On Order)
 
 5. **Frontend displays results**
    - Shows summary statistics
-   - Displays sortable, clickable table of parts
+   - Displays a table of parts sorted by need
    - Users can click to view part details
 
 ## Usage
@@ -148,21 +149,32 @@ Need to Order = max(0, Deficit - On Order)
 
 ### Understanding the Data
 
-**Deficit**: How much of this part is needed to complete active build orders (total required minus what's already consumed)
+**Required**: The unconsumed quantity required by selected builds.
+
+**Allocated**: Stock allocated to their build lines.
+
+**In Stock**: Physical in-stock quantity of the exact part, including allocated stock.
+
+**Available**: In-stock quantity not allocated to builds or orders.
+
+**Deficit**: The remaining requirement after allocations and available stock.
 
 **On Order**: How much of this part is already in active purchase orders waiting to be received
 
 **Need to Order**: The gap - how much more needs to be ordered (deficit minus what's on order)
 
-This calculation does not subtract stock on hand or allocations. Held orders are
-excluded, and quantities can be fractional.
+Held builds and purchase orders are excluded, and quantities can be fractional.
+Allocations to held builds or open held sales/transfer orders still reduce
+Available. Unallocated variant and substitute stock is not automatically included.
 
 ### Example
 
 Part: Capacitor 100µF
-- Deficit: 500 (need 500 for builds)
-- On Order: 200 (already 200 in purchase orders)
-- Need to Order: 300 (need to order 300 more)
+- Required: 100; Allocated to selected builds: 20
+- In Stock: 50, including 5 allocated elsewhere; Available: 25
+- Deficit: 100 - 20 - 25 = 55
+- On Order: 10
+- Need to Order: 55 - 10 = 45
 
 ## API Endpoint
 
@@ -179,6 +191,10 @@ GET /plugin/need-to-order/api/need-to-order/
       "part_id": 123,
       "part_name": "Resistor 10k",
       "part_description": "Carbon film",
+      "required": 1000,
+      "allocated": 0,
+      "in_stock": 0,
+      "available": 0,
       "deficit": 1000,
       "on_order": 500,
       "need_to_order": 500

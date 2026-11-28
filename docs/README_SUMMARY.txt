@@ -44,9 +44,9 @@ CALCULATION ENGINE
   Formula: Need to Order = max(0, Deficit - On Order)
   
   Where:
-  • Deficit = sum of unconsumed build line quantities
+  • Deficit = unconsumed build requirements less allocations and available stock
   • On Order = unreceived supplier packs converted to base units
-  • Stock on hand and allocations are not subtracted; held orders are excluded
+  • Held builds and purchase orders are excluded; stock matches the exact part
 
 USER INTERFACE
   • Click-to-calculate dashboard widget
@@ -125,8 +125,9 @@ USER CLICKS BUTTON
          ↓
    1. Query Active Build Orders
       └─ Status: PENDING, PRODUCTION
-         └─ For each: Calculate Deficit = qty - consumed
+         └─ For each: Subtract consumed and allocated quantities
          └─ Aggregate by part_id
+         └─ Subtract available, unallocated stock
          ↓
    2. Query Active Purchase Orders
       └─ Status: PENDING, PLACED

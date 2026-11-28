@@ -9,7 +9,7 @@ A complete first-draft InvenTree plugin that identifies and displays parts that 
 ### 1. Backend API (`need_to_order/views.py`)
 - **Intelligent Calculation Engine**:
   - Fetches active build orders (PENDING, PRODUCTION)
-  - Calculates deficit for each part (quantity required - quantity already consumed)
+  - Calculates unconsumed requirements and subtracts allocations and available stock
   - Aggregates deficits by part
   - Subtracts active purchase order quantities
   - Filters to only show parts where `deficit - on_order > 0`
@@ -122,7 +122,8 @@ frontend/
 
 ```
 For each part in active build orders:
-  Deficit = sum(quantity - consumed for each build line)
+  Required = sum of unconsumed quantities on selected build lines
+  Deficit = max(0, sum(max(0, line required - line allocated)) - available stock)
   On Order = sum(unreceived supplier packs converted to base units)
   Need to Order = max(0, Deficit - On Order)
   
@@ -130,7 +131,8 @@ Show only parts where Need to Order > 0
 Sort by Need to Order (descending)
 ```
 
-Stock on hand and allocations are not subtracted. Held orders are excluded.
+Available stock excludes build, sales, and transfer allocations. Held builds
+and purchase orders and unallocated variant or substitute stock are excluded.
 
 ## Example Output
 
@@ -141,6 +143,10 @@ Stock on hand and allocations are not subtracted. Held orders are excluded.
       "part_id": 42,
       "part_name": "IC 555 Timer",
       "part_description": "NE555 Oscillator IC",
+      "required": 150,
+      "allocated": 0,
+      "in_stock": 0,
+      "available": 0,
       "deficit": 150,
       "on_order": 100,
       "need_to_order": 50
@@ -149,6 +155,10 @@ Stock on hand and allocations are not subtracted. Held orders are excluded.
       "part_id": 15,
       "part_name": "Capacitor 100uF",
       "part_description": "Electrolytic Capacitor",
+      "required": 500,
+      "allocated": 0,
+      "in_stock": 0,
+      "available": 0,
       "deficit": 500,
       "on_order": 0,
       "need_to_order": 500

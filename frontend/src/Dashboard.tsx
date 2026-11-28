@@ -28,6 +28,10 @@ interface PartToOrder {
   part_name: string;
   part_description: string;
   part_image_url: string;
+  required: number;
+  allocated: number;
+  in_stock: number;
+  available: number;
   deficit: number;
   on_order: number;
   need_to_order: number;
@@ -104,8 +108,8 @@ function NeedToOrderDashboardItem({
               icon={<IconAlertCircle size={16} />}
               title='No parts to order'
             >
-              All build order deficits are currently covered by existing
-              purchase orders.
+              All build order requirements are covered by allocated stock,
+              available stock, or existing purchase orders.
             </Alert>
           </Stack>
         </Modal>
@@ -162,6 +166,10 @@ function NeedToOrderDashboardItem({
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th>Part Name</Table.Th>
+                  <Table.Th align='right'>Required</Table.Th>
+                  <Table.Th align='right'>Allocated</Table.Th>
+                  <Table.Th align='right'>In Stock</Table.Th>
+                  <Table.Th align='right'>Available</Table.Th>
                   <Table.Th align='right'>Deficit</Table.Th>
                   <Table.Th align='right'>On Order</Table.Th>
                   <Table.Th align='right'>Need To Order</Table.Th>
@@ -180,6 +188,30 @@ function NeedToOrderDashboardItem({
                           </Text>
                         )}
                       </Stack>
+                    </Table.Td>
+                    <Table.Td align='right'>
+                      <NumberFormatter
+                        value={part.required}
+                        thousandSeparator
+                      />
+                    </Table.Td>
+                    <Table.Td align='right'>
+                      <NumberFormatter
+                        value={part.allocated}
+                        thousandSeparator
+                      />
+                    </Table.Td>
+                    <Table.Td align='right'>
+                      <NumberFormatter
+                        value={part.in_stock}
+                        thousandSeparator
+                      />
+                    </Table.Td>
+                    <Table.Td align='right'>
+                      <NumberFormatter
+                        value={part.available}
+                        thousandSeparator
+                      />
                     </Table.Td>
                     <Table.Td align='right'>
                       <NumberFormatter value={part.deficit} thousandSeparator />

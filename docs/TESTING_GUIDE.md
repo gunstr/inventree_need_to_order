@@ -15,9 +15,9 @@ Before testing, ensure you have:
 
 ### 1. Create Test Parts
 Create several parts in InvenTree with different stock levels:
-- Part A: "IC Chip" - Current stock: 10
-- Part B: "Resistor 10k" - Current stock: 50
-- Part C: "Capacitor" - Current stock: 5
+- Part A: "IC Chip" - Current stock: 10, unallocated
+- Part B: "Resistor 10k" - Current stock: 50, unallocated
+- Part C: "Capacitor" - Current stock: 5, unallocated
 
 ### 2. Create Build Orders
 Create assemblies with BOM lines and build orders with statuses **PENDING** or
@@ -25,14 +25,14 @@ Create assemblies with BOM lines and build orders with statuses **PENDING** or
 and their consumed amounts:
 
 **Build Order 1** (PENDING):
-- Part A: Quantity 100, Consumed 80 (Deficit: 20)
-- Part B: Quantity 200, Consumed 150 (Deficit: 50)
+- Part A: Quantity 100, Consumed 80 (Required: 20)
+- Part B: Quantity 200, Consumed 150 (Required: 50)
 
 **Build Order 2** (PRODUCTION):
-- Part A: Quantity 50, Consumed 20 (Deficit: 30)
-- Part C: Quantity 100, Consumed 90 (Deficit: 10)
+- Part A: Quantity 50, Consumed 20 (Required: 30)
+- Part C: Quantity 100, Consumed 90 (Required: 10)
 
-Expected Aggregated Deficits:
+Expected Aggregated Requirements before stock:
 - Part A: 50 (20 + 30)
 - Part B: 50
 - Part C: 10
@@ -65,15 +65,10 @@ Expected On Order:
 4. Verify modal opens with data
 
 **Expected Results**:
-- Modal displays 1 part (Part A)
-- Part B: Deficit 50, On Order 60, Need to Order 0 (not shown, filtered)
-- Part C: Deficit 10, On Order 15, Need to Order 0 (not shown, filtered)
-- Part A: Deficit 50, On Order 40, Need to Order 10 ✓
-
-Adjust test data if needed to have:
-- Part A: Deficit 50, On Order 40, Need: 10 ✓
-- Part B: Deficit 100, On Order 50, Need: 50 ✓
-- Part C: Deficit 20, On Order 10, Need: 10 ✓
+- No parts are displayed: each requirement is covered by stock and/or orders.
+- Reduce Part A's purchase order quantity to 30. Part A should then show:
+  Required 50, Allocated 0, In Stock 10, Available 10, Deficit 40,
+  On Order 30, Need To Order 10.
 
 ### Test 2: Modal Display
 **Objective**: Verify UI displays correctly
@@ -83,6 +78,10 @@ Adjust test data if needed to have:
 2. Wait for modal to open
 3. Verify all columns are visible:
    - Part Name
+   - Required
+   - Allocated
+   - In Stock
+   - Available
    - Deficit
    - On Order
    - Need To Order (red badge)
@@ -136,8 +135,7 @@ Adjust test data if needed to have:
 **Expected Results**:
 - [ ] Modal opens
 - [ ] "No parts to order" message displays
-- [ ] Table is hidden or empty
-- [ ] Summary shows all zeros
+- [ ] Table and summary are not displayed
 
 ### Test 6: Multiple Recalculations
 **Objective**: Verify plugin can recalculate multiple times
@@ -218,15 +216,17 @@ Verify calculations with known values:
 
 **Test Case 1**:
 ```
-Build line: Part X, Qty 100, Consumed 60 → Deficit 40
+Build line: Part X, Qty 100, Consumed 60 → Required 40
+Assume no allocated or in-stock quantity → Deficit 40
 Purchase Order: Part X, Qty 20, Received 0 → On Order 20
 Expected Need to Order: 40 - 20 = 20 ✓
 ```
 
 **Test Case 2**:
 ```
-Build line 1: Part Y, Qty 50, Consumed 10 → Deficit 40
-Build line 2: Part Y, Qty 30, Consumed 5 → Deficit 25
+Build line 1: Part Y, Qty 50, Consumed 10 → Required 40
+Build line 2: Part Y, Qty 30, Consumed 5 → Required 25
+Assume no allocated or in-stock quantity
 Aggregated Deficit: 40 + 25 = 65
 Purchase Order 1: Part Y, Qty 30, Received 10 → On Order 20
 Purchase Order 2: Part Y, Qty 20, Received 0 → On Order 20

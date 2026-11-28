@@ -60,14 +60,14 @@ This is a first draft of the "Need To Order" InvenTree plugin. It calculates bui
 Need to Order = max(0, Deficit - On Order)
 
 Where:
-  Deficit = sum of unfulfilled quantities from active build orders
+  Deficit = remaining build-line requirements minus allocations and available stock
   On Order = sum of quantities not yet received in active purchase orders
 ```
 
 ### Step-by-Step Process
 1. Backend queries active build orders (PENDING, PRODUCTION)
-2. For each build item, calculates: `deficit = qty - consumed`
-3. Aggregates deficits by part ID
+2. For each build line, subtracts consumed and allocated quantities
+3. Aggregates by part ID and subtracts available, unallocated stock
 4. Queries active purchase orders (PENDING, PLACED)
 5. For each line, calculates: `on_order = qty - received`
 6. Aggregates on-order quantities by part ID

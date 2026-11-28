@@ -14,10 +14,8 @@ class NeedToOrderView(APIView):
     """API view to calculate and return parts that need to be ordered.
 
     This view:
-    1. Fetches all build orders with unfulfilled quantities
-    2. Calculates the deficit for each required part
-    3. Subtracts on-order quantities
-    4. Returns parts where need_to_order > 0
+    Calculates remaining build requirements, accounting for allocations, available
+    stock, and outstanding purchase orders.
     """
 
     permission_classes = [permissions.IsAuthenticated]
@@ -26,37 +24,68 @@ class NeedToOrderView(APIView):
     def get(self, request, *args, **kwargs):
         """Calculate and return parts that need to be ordered."""
 
+        from build.filters import annotate_allocated_quantity
         from build.models import BuildLine
         from build.status_codes import BuildStatus
         from django.db.models import F
         from order.models import PurchaseOrderLineItem
         from order.status_codes import PurchaseOrderStatus
+        from stock.models import StockItem
 
-        # Dictionary to store aggregated data for each part
-        # Key: part_id, Value: {'name': ..., 'deficit': ..., 'on_order': ...}
         parts_data = {}
 
         build_lines = BuildLine.objects.filter(
             build__status__in=[BuildStatus.PENDING.value, BuildStatus.PRODUCTION.value]
-        ).select_related("bom_item__sub_part")
+        ).annotate(allocated=annotate_allocated_quantity())
 
-        for line in build_lines:
-            part = line.part
-            deficit = line.quantity - line.consumed
+        for (
+            part_id,
+            name,
+            description,
+            quantity,
+            consumed,
+            allocated,
+        ) in build_lines.values_list(
+            "bom_item__sub_part_id",
+            "bom_item__sub_part__name",
+            "bom_item__sub_part__description",
+            "quantity",
+            "consumed",
+            "allocated",
+        ):
+            required = max(quantity - consumed, 0)
 
-            if deficit > 0:
-                if part.id not in parts_data:
-                    parts_data[part.id] = {
-                        "part_id": part.id,
-                        "part_name": part.name,
-                        "part_description": part.description or "",
-                        "part_image_url": "",
-                        "deficit": 0,
-                        "on_order": 0,
-                    }
-                parts_data[part.id]["deficit"] += deficit
+            if part_id not in parts_data:
+                parts_data[part_id] = {
+                    "part_id": part_id,
+                    "part_name": name,
+                    "part_description": description or "",
+                    "part_image_url": "",
+                    "required": 0,
+                    "allocated": 0,
+                    "in_stock": 0,
+                    "available": 0,
+                    "deficit": 0,
+                    "on_order": 0,
+                }
+            data = parts_data[part_id]
+            data["required"] += required
+            data["allocated"] += allocated
+            data["deficit"] += max(required - allocated, 0)
 
-        # Step 2: Subtract on-order quantities
+        stock_items = list(
+            StockItem.objects.filter(StockItem.IN_STOCK_FILTER, part_id__in=parts_data)
+            .select_related("part")
+            .only("pk", "part__id", "quantity")
+        )
+        allocations = StockItem.bulk_allocation_count(stock_items)
+        for stock_item in stock_items:
+            data = parts_data[stock_item.part.pk]
+            data["in_stock"] += stock_item.quantity
+            data["available"] += max(
+                stock_item.quantity - allocations.get(stock_item.pk, 0), 0
+            )
+
         po_lines = PurchaseOrderLineItem.objects.filter(
             order__status__in=[
                 PurchaseOrderStatus.PENDING.value,
@@ -73,13 +102,13 @@ class NeedToOrderView(APIView):
             )
             parts_data[supplier_part.part_id]["on_order"] += on_order_qty
 
-        # Step 3: Calculate need_to_order and filter to only parts with deficit
         parts_to_order = []
         total_deficit = 0
         total_on_order = 0
         total_need_to_order = 0
 
         for data in parts_data.values():
+            data["deficit"] = max(0, data["deficit"] - data["available"])
             need_to_order = max(0, data["deficit"] - data["on_order"])
 
             if need_to_order > 0:

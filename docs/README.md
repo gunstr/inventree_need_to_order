@@ -137,11 +137,14 @@ Project overview at a glance. Contains:
 Need to Order = max(0, Deficit - On Order)
 
 Where:
-  Deficit = sum of unconsumed quantities from pending and production build lines
+  Required = sum of unconsumed quantities from pending and production build lines
+  Deficit = unconsumed requirements minus build-line allocations and available stock
   On Order = unreceived quantities on pending and placed POs, converted from packs to base units
 ```
 
-Stock on hand and allocations are not subtracted. Held orders are excluded.
+In Stock includes allocated stock; Available excludes build, sales, and transfer
+allocations. Stock matches the exact part, and held builds and purchase orders
+are excluded.
 
 ### API Endpoint
 ```
