@@ -1,7 +1,9 @@
 // Import for type checking and utilities
 import {
   checkPluginVersion,
-  type InvenTreePluginContext
+  getDetailUrl,
+  type InvenTreePluginContext,
+  ModelType
 } from '@inventreedb/ui';
 import {
   Alert,
@@ -81,14 +83,6 @@ function NeedToOrderDashboardItem({
     } finally {
       setLoading(false);
     }
-  };
-
-  /**
-   * Navigate to part details page
-   */
-  const handlePartClick = (partId: number) => {
-    const partUrl = `/part/${partId}/`;
-    window.location.href = partUrl;
   };
 
   /**
@@ -206,9 +200,10 @@ function NeedToOrderDashboardItem({
                     </Table.Td>
                     <Table.Td align='center'>
                       <Button
+                        component='a'
+                        href={`${getDetailUrl(ModelType.part, part.part_id, true)}details`}
                         size='sm'
                         variant='light'
-                        onClick={() => handlePartClick(part.part_id)}
                       >
                         View
                       </Button>

@@ -101,11 +101,12 @@ Adjust test data if needed to have:
 **Objective**: Verify clicking View button navigates correctly
 
 **Steps**:
-1. With modal open, click "View" button on any part
-2. Browser should navigate to part details page
+1. With the modal open, Ctrl-click (or Cmd-click on macOS) "View" on a part
+2. Verify the part opens in a new tab and the original modal remains open
+3. Return to the original tab and click "View" normally
 
 **Expected Results**:
-- [ ] Browser URL changes to `/part/{part_id}/`
+- [ ] Browser URL uses the configured frontend base, e.g. `/web/part/{part_id}/details`
 - [ ] Part details page loads correctly
 - [ ] Part information matches what was shown in table
 
