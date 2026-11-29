@@ -2,8 +2,8 @@
 
 An InvenTree dashboard widget that identifies parts needed for active builds and
 sales orders, accounting for allocations, available stock, outstanding purchases
-and build output. Results are calculated on demand and do not modify inventory
-or orders.
+and build output. Results are calculated automatically and do not modify
+inventory or orders.
 
 ## Development notes
 
@@ -46,7 +46,7 @@ persistent plugin installation.
 3. If your InvenTree version exposes per-plugin integration switches, make sure
    the plugin's URL and user interface integrations are also enabled.
 4. Open the dashboard and use its menu to add **Need To Order**. Resize the
-   widget if its button is clipped.
+   widget if its contents are clipped.
 
 These settings allow plugins to extend InvenTree generally, not just this
 plugin. See the [troubleshooting guide](PLUGIN_GUIDE.md#troubleshooting) if the
@@ -54,8 +54,10 @@ widget or calculation does not work.
 
 ## Usage
 
-Click **Calculate & View Parts** in the widget. The table shows remaining build
-and sales requirements, allocations, in-stock and available quantities,
+The widget calculates the number of unique parts that need ordering when the
+dashboard is visible, refreshes it every 10 minutes while visible, and
+recalculates when clicked. Click the widget to open the results. The table shows
+remaining build and sales requirements, allocations, in-stock and available quantities,
 deficit, on-order and in-build quantities, and the amount still needed. Only
 parts that still need ordering are shown. Use **View** to open a part; Ctrl-click
 (Cmd-click on macOS) opens it in a new tab.

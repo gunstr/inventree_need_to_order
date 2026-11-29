@@ -90,11 +90,11 @@ does not fully reproduce InvenTree's variant and substitute handling.
 
 #### Dashboard Widget
 - **Summary Card**: 
-  - Shows a "Calculate & View Parts" button
-  - Displays brief description
-  - Shows any errors that occur during calculation
+  - Shows the number of distinct parts needing ordering
+  - Calculates when visible and refreshes every 10 minutes while visible
+  - Shows a loading indicator or error icon when appropriate
 
-- **Modal View** (opens when button is clicked):
+- **Modal View** (opens when the widget is clicked):
   - **Summary Section**: Shows totals:
     - Parts to Order (count)
     - Total Deficit
@@ -116,9 +116,9 @@ does not fully reproduce InvenTree's variant and substitute handling.
     - Modal grows with the table; scroll horizontally when it exceeds the screen
 
 #### User Interactions
-- Click "Calculate & View Parts" button to fetch and display data
+- Click the widget to open the modal and recalculate
 - Loading indicator shown while calculating
-- Error messages displayed if calculation fails
+- Error messages and a retry action are displayed in the modal if calculation fails
 - Click "View" button on any part to open the part details page
 - Modal can be closed and recalculated
 
@@ -185,10 +185,10 @@ The calculation has no plugin-specific configuration options.
 
 ## Troubleshooting
 
-### Widget or button not visible
+### Widget not visible
 - Check that the plugin is active and global **Enable interface integration**
   is enabled. If available, check the plugin's own interface integration too.
-- Add the widget from the dashboard menu and resize it if the button is clipped.
+- Add the widget from the dashboard menu and resize it if its contents are clipped.
 
 ### No Parts Displayed
 - Check that there are active build orders (PENDING or PRODUCTION status)

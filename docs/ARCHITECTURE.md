@@ -12,8 +12,9 @@
 - [`serializers.py`](../need_to_order/serializers.py) validates and formats the
   response.
 
-The widget makes a fresh request to
-`GET /plugin/need-to-order/api/need-to-order/` when the user clicks Calculate.
+The widget requests `GET /plugin/need-to-order/api/need-to-order/` when the
+dashboard becomes visible, every 10 minutes while visible, and when clicked.
+The click opens the modal and recalculates its contents.
 The [plugin guide](../PLUGIN_GUIDE.md) defines the response and calculation.
 
 ## Calculation flow

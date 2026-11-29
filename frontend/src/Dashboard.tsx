@@ -3,7 +3,8 @@ import {
   checkPluginVersion,
   getDetailUrl,
   type InvenTreePluginContext,
-  ModelType
+  ModelType,
+  StylishText
 } from '@inventreedb/ui';
 import {
   Alert,
@@ -17,10 +18,11 @@ import {
   SimpleGrid,
   Stack,
   Table,
-  Text
+  Text,
+  UnstyledButton
 } from '@mantine/core';
 import { IconAlertCircle, IconPackage } from '@tabler/icons-react';
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 // Interface for a part that needs to be ordered
 interface PartToOrder {
@@ -57,45 +59,100 @@ function NeedToOrderDashboardItem({
   context: InvenTreePluginContext;
 }) {
   const [modalOpened, setModalOpened] = useState<boolean>(false);
-  const [loading, setLoading] = useState<boolean>(false);
+  const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<NeedToOrderResponse | null>(null);
+  const activeRequest = useRef<AbortController | null>(null);
 
   const pluginName: string = 'Need To Order';
 
-  /**
-   * Fetch data from the backend API
-   */
-  const handleFetchData = async () => {
+  const fetchData = useCallback(async () => {
+    activeRequest.current?.abort();
+    const controller = new AbortController();
+    activeRequest.current = controller;
     setLoading(true);
     setError(null);
 
     try {
       const response = await context.api.get<NeedToOrderResponse>(
-        '/plugin/need-to-order/api/need-to-order/'
+        '/plugin/need-to-order/api/need-to-order/',
+        { signal: controller.signal }
       );
 
-      if (!response.data || !Array.isArray(response.data.parts)) {
+      if (
+        !response.data ||
+        !Array.isArray(response.data.parts) ||
+        !Number.isInteger(response.data.total_count) ||
+        response.data.total_count !== response.data.parts.length
+      ) {
         throw new Error('Unexpected response from the need to order API');
       }
 
-      setData(response.data);
-      setModalOpened(true);
+      if (!controller.signal.aborted) {
+        setData(response.data);
+      }
     } catch (err) {
-      const errorMessage =
-        err instanceof Error ? err.message : 'Unknown error occurred';
-      setError(errorMessage);
-      console.error('Error fetching need to order data:', err);
+      if (!controller.signal.aborted) {
+        const errorMessage =
+          err instanceof Error ? err.message : 'Unknown error occurred';
+        setError(errorMessage);
+        console.error('Error fetching need to order data:', err);
+      }
     } finally {
-      setLoading(false);
+      if (activeRequest.current === controller) {
+        activeRequest.current = null;
+        setLoading(false);
+      }
     }
-  };
+  }, [context.api]);
+
+  useEffect(() => {
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void fetchData();
+      }
+    };
+
+    refreshWhenVisible();
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+    const interval = window.setInterval(refreshWhenVisible, 10 * 60 * 1000);
+
+    return () => {
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+      window.clearInterval(interval);
+      activeRequest.current?.abort();
+      activeRequest.current = null;
+    };
+  }, [fetchData]);
 
   /**
    * Render the modal with the parts table
    */
   const renderModal = () => {
-    if (!data) return null;
+    if (loading || error || !data) {
+      return (
+        <Modal
+          opened={modalOpened}
+          onClose={() => setModalOpened(false)}
+          title={pluginName}
+        >
+          {error ? (
+            <Alert
+              icon={<IconAlertCircle size={16} />}
+              color='red'
+              title='Error'
+            >
+              {error}
+              <Button variant='subtle' onClick={() => void fetchData()}>
+                Retry
+              </Button>
+            </Alert>
+          ) : (
+            <Loader size='sm' aria-label='Loading need to order data' />
+          )}
+        </Modal>
+      );
+    }
 
     if (data.total_count === 0) {
       return (
@@ -268,35 +325,43 @@ function NeedToOrderDashboardItem({
     );
   };
 
-  // Dashboard card summary
   return (
-    <Paper withBorder p='md' radius='md'>
-      <Stack gap='md'>
-        <Group justify='space-between' align='center'>
-          <Stack gap={0}>
-            <Group gap='xs'>
-              <IconPackage size={20} />
-              <Text fw={500}>{pluginName}</Text>
-            </Group>
-            <Text size='sm' color='dimmed'>
-              Click to view parts that need to be ordered
+    <>
+      <UnstyledButton
+        aria-label='Show parts that need to be ordered'
+        onClick={() => {
+          setModalOpened(true);
+          void fetchData();
+        }}
+        style={{ width: '100%', color: 'var(--mantine-primary-color-filled)' }}
+      >
+        <Group gap='xs' wrap='nowrap' justify='space-between' align='center'>
+          <Group gap='xs' wrap='nowrap'>
+            <IconPackage size={20} />
+            <StylishText size='md'>{pluginName}</StylishText>
+          </Group>
+          {loading ? (
+            <Loader size='sm' aria-label='Loading need to order data' />
+          ) : error ? (
+            <IconAlertCircle
+              color='var(--mantine-color-red-filled)'
+              aria-label='Calculation failed'
+            />
+          ) : (
+            <Text
+              size='20px'
+              aria-label={`${data?.total_count ?? 0} parts to order`}
+            >
+              <NumberFormatter
+                value={data?.total_count ?? 0}
+                thousandSeparator
+              />
             </Text>
-          </Stack>
+          )}
         </Group>
-
-        {error && (
-          <Alert icon={<IconAlertCircle size={16} />} color='red' title='Error'>
-            {error}
-          </Alert>
-        )}
-
-        <Button onClick={handleFetchData} loading={loading} fullWidth>
-          {loading ? <Loader size='xs' /> : 'Calculate & View Parts'}
-        </Button>
-
-        {renderModal()}
-      </Stack>
-    </Paper>
+      </UnstyledButton>
+      {renderModal()}
+    </>
   );
 }
 
