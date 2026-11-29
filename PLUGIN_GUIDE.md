@@ -185,6 +185,11 @@ The calculation has no plugin-specific configuration options.
 
 ## Troubleshooting
 
+### Widget or button not visible
+- Check that the plugin is active and global **Enable interface integration**
+  is enabled. If available, check the plugin's own interface integration too.
+- Add the widget from the dashboard menu and resize it if the button is clipped.
+
 ### No Parts Displayed
 - Check that there are active build orders (PENDING or PRODUCTION status)
 - Check for sales orders in PENDING, IN_PROGRESS or SHIPPED status
@@ -193,10 +198,15 @@ The calculation has no plugin-specific configuration options.
 
 ### Error Messages
 - If you see authentication errors, ensure you're logged in
-- Check that the plugin and URL integration are enabled
+- Check that the plugin is active and global **Enable URL integration** is
+  enabled. If available, check the plugin's own URL integration too.
+- If calculation reports an unexpected API response, inspect the request in
+  the browser network tab. A redirect to the frontend instead of a JSON
+  response can indicate that the plugin URL is not registered, for example
+  when URL integration is disabled.
 - Check the browser network tab, browser console and InvenTree server logs
-- After rebuilding the frontend, collect the updated assets as described in the
-  [installation instructions](README.md#installation)
+- If developing the frontend, see the [frontend README](frontend/README.md)
+  for rebuilding and serving updated assets
 
 ### Performance
 - Calculation time depends on the number of active build lines, stock items and

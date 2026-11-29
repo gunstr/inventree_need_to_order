@@ -13,10 +13,11 @@ Most of the initial application implementation has then been done by Copilot, wi
 
 ## Installation
 
-Enable plugin support in InvenTree and follow the
+Enable plugin support in your InvenTree server configuration and follow the
 [InvenTree plugin installation instructions](https://docs.inventree.org/en/latest/plugins/install/)
-for your deployment. The plugin has been exercised against an InvenTree 1.8
-development instance; compatibility with other versions has not been verified.
+for your deployment. The plugin has been exercised in an InvenTree 1.8
+development instance and used for a calculation on 1.6; compatibility across
+versions has not been fully tested.
 
 ### Install from GitHub
 
@@ -26,9 +27,7 @@ In InvenTree's Plugin Manager, add a plugin with:
 - **Source URL:** `git+https://github.com/gunstr/inventree_need_to_order.git`
 - **Version:** leave blank
 
-Select **Confirm plugin installation** and click **Install**. Once installed,
-activate **Need To Order** and enable its URL integration. Then use the
-dashboard menu to add the **Need To Order** widget.
+Select **Confirm plugin installation** and click **Install**.
 
 To install a specific Git tag or branch, append `@<ref>` to the Source URL.
 The Version field is not used to select a Git ref by the InvenTree version
@@ -38,26 +37,20 @@ The repository includes the built frontend assets, so Node.js is not needed to
 install the plugin. For containers, follow the InvenTree instructions for
 persistent plugin installation.
 
-### Updating the frontend
+### Enable and add the widget
 
-After changing frontend code, rebuild and commit the generated files in
-`need_to_order/static/` before creating a release:
+1. In InvenTree's plugin settings, activate **Need To Order**.
+2. In the global plugin settings, enable:
+   - **Enable URL integration** (`ENABLE_PLUGINS_URL`) for the calculation API.
+   - **Enable interface integration** (`ENABLE_PLUGINS_INTERFACE`) for the widget.
+3. If your InvenTree version exposes per-plugin integration switches, make sure
+   the plugin's URL and user interface integrations are also enabled.
+4. Open the dashboard and use its menu to add **Need To Order**. Resize the
+   widget if its button is clipped.
 
-```bash
-cd frontend
-npm ci
-npm run build
-```
-
-If frontend assets are rebuilt in an InvenTree development checkout, collect
-the updated plugin assets from the InvenTree repository root with its Python
-environment active:
-
-```bash
-python src/backend/InvenTree/manage.py shell -c "from plugin.staticfiles import copy_plugin_static_files; copy_plugin_static_files('need-to-order')"
-```
-
-Refresh the dashboard to load the updated bundle.
+These settings allow plugins to extend InvenTree generally, not just this
+plugin. See the [troubleshooting guide](PLUGIN_GUIDE.md#troubleshooting) if the
+widget or calculation does not work.
 
 ## Usage
 
