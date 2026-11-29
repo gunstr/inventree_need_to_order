@@ -15,6 +15,18 @@ If templates, variants or substitutes are present, review results separately:
 the plugin uses exact-part matching rather than InvenTree's variant-aware
 aggregations. See [templates, variants and substitutes](../PLUGIN_GUIDE.md#templates-variants-and-substitutes).
 
+## Automated backend tests
+
+With the plugin installed and the InvenTree Python environment active, run
+from the InvenTree source checkout:
+
+```bash
+python src/backend/InvenTree/manage.py test need_to_order.test_views
+```
+
+Django creates a separate test database for the tests and removes it afterward.
+Use an isolated development configuration, not a production database.
+
 ## Pre-Testing Checklist
 
 ### Prerequisites
