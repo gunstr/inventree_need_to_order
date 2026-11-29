@@ -34,8 +34,8 @@ Use an isolated development configuration, not a production database.
 - [ ] You have admin/staff access to InvenTree
 - [ ] Plugin is installed in InvenTree
 - [ ] Plugin is enabled in InvenTree settings
-- [ ] URL integration is enabled
-- [ ] Plugin UI integration is enabled
+- [ ] Global URL and interface integrations are enabled; if available, the
+      plugin's own URL and interface integrations are enabled too
 
 ## Setup Test Data
 
@@ -310,12 +310,14 @@ After each change, verify:
 
 | Issue | Solution |
 |-------|----------|
-| Widget not visible | Check plugin is enabled in settings |
+| Widget not visible | Check the plugin and interface integration are enabled, then add it to the dashboard |
+| Button is clipped | Resize the dashboard widget |
 | Button does nothing | Check browser console for errors, verify API endpoint |
+| Unexpected API response | Check URL integration and look for a redirect in the browser network tab |
 | Modal doesn't open | Check network tab in DevTools, verify backend is running |
 | Data not updating | Try refreshing page, check calculation in SQL query |
 | Performance issues | Check database query performance, limit test data |
-| Styling looks wrong | Clear browser cache, rebuild frontend |
+| Styling looks wrong | Refresh the browser and check that the installed plugin assets are current |
 
 ## Submitting Test Results
 

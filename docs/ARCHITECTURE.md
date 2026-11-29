@@ -51,9 +51,9 @@ displays request errors and logs them in the browser console.
 
 ## Development
 
-The frontend's [README](../frontend/README.md) describes its build and lint
-commands. After changing frontend code, rebuild and collect the assets as
-described in the [installation instructions](../README.md#installation).
+The frontend's [README](../frontend/README.md) describes its build, development
+server, asset collection and lint commands. End users install the bundled
+assets without rebuilding them.
 
 The backend tests in [`test_views.py`](../need_to_order/test_views.py) exercise
 the view with InvenTree models. With the plugin available on the Python path,
