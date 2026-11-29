@@ -1,8 +1,9 @@
 # Need To Order
 
-An InvenTree dashboard widget that identifies components to order for active
-builds, accounting for allocations, available stock and outstanding purchases.
-Results are calculated on demand and do not modify inventory or orders.
+An InvenTree dashboard widget that identifies parts needed for active builds and
+sales orders, accounting for allocations, available stock, outstanding purchases
+and build output. Results are calculated on demand and do not modify inventory
+or orders.
 
 ## Development notes
 
@@ -61,18 +62,20 @@ Refresh the dashboard to load the updated bundle.
 ## Usage
 
 Click **Calculate & View Parts** in the widget. The table shows remaining build
-requirements, allocations, in-stock and available quantities, deficit, on-order
-quantity and the amount still needed. Only parts that still need ordering are
-shown. Use **View** to open a part; Ctrl-click (Cmd-click on macOS) opens it in
-a new tab.
+and sales requirements, allocations, in-stock and available quantities,
+deficit, on-order and in-build quantities, and the amount still needed. Only
+parts that still need ordering are shown. Use **View** to open a part; Ctrl-click
+(Cmd-click on macOS) opens it in a new tab.
 
-Stock is matched to the exact part, so unallocated variant or substitute stock
-is not included automatically. See the [plugin guide](PLUGIN_GUIDE.md) for the
-full calculation and its limitations.
+**Templates and variants:** This plugin matches requirements and incoming
+quantities to exact parts; it does not aggregate variants as some InvenTree
+part views do. Unallocated variant or substitute stock is not included
+automatically, so review shortages manually when using them. See the
+[plugin guide](PLUGIN_GUIDE.md#templates-variants-and-substitutes) for details.
 
 The endpoint requires authentication but does not apply additional per-model
-permission checks. Review whether its aggregate build and purchase information
-is appropriate for all authenticated users before deployment.
+permission checks. Review whether its aggregate build, sales and purchase
+information is appropriate for all authenticated users before deployment.
 
 ## Documentation
 

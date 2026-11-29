@@ -110,8 +110,8 @@ function NeedToOrderDashboardItem({
               icon={<IconAlertCircle size={16} />}
               title='No parts to order'
             >
-              All build order requirements are covered by allocated stock,
-              available stock, or existing purchase orders.
+              All build and sales order requirements are covered by allocated
+              stock, available stock, purchase orders, or active builds.
             </Alert>
           </Stack>
         </Modal>

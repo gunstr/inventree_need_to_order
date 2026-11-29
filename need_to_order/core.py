@@ -59,7 +59,7 @@ class NeedToOrder(UrlsMixin, UserInterfaceMixin, InvenTreePlugin):
         items.append({
             "key": "need-to-order-dashboard",
             "title": "Need To Order",
-            "description": "Parts that need to be ordered based on active build orders",
+            "description": "Parts needed for active build and sales orders",
             "icon": "tabler:list-check",
             "source": self.plugin_static_file(
                 "Dashboard.js:RenderNeedToOrderDashboardItem"

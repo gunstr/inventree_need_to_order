@@ -3,6 +3,18 @@
 Use an isolated test instance and test data for these scenarios. Do not modify
 production orders or stock to perform them.
 
+For representative pre-release testing, a copy of production data can be useful.
+Protect and restrict access to the copy, and anonymize sensitive data where
+practical. Isolate the test instance from production databases, integrations,
+email and background jobs before starting it; the plugin is read-only, but the
+InvenTree instance and other plugins can perform writes or send notifications.
+Check the calculated shortages against known build and sales orders, including
+allocations, stock, purchases and active builds.
+
+If templates, variants or substitutes are present, review results separately:
+the plugin uses exact-part matching rather than InvenTree's variant-aware
+aggregations. See [templates, variants and substitutes](../PLUGIN_GUIDE.md#templates-variants-and-substitutes).
+
 ## Pre-Testing Checklist
 
 ### Prerequisites
@@ -16,8 +28,8 @@ production orders or stock to perform them.
 ## Setup Test Data
 
 Before testing, ensure there are no other pending or production builds in the
-test instance, no other active purchase orders for the test parts, and no
-existing allocations or additional usable stock for those parts.
+test instance, no other active purchase or sales orders for the test parts,
+and no existing allocations or additional usable stock for those parts.
 
 ### 1. Create Test Parts
 Create several parts in InvenTree with different stock levels:
@@ -136,7 +148,8 @@ Expected On Order:
 **Objective**: Verify behavior when no parts need ordering
 
 **Steps**:
-1. Use a test instance with no pending or production builds
+1. Use a test instance with no pending or production builds and no unshipped
+   lines on pending, in-progress or shipped sales orders
 2. Click "Calculate & View Parts"
 3. Result should show no parts
 
@@ -241,6 +254,12 @@ Build order: Part Y, Qty 20, Completed 5, PENDING → In Build 15
 Build order: Part Y, Qty 100, ON_HOLD → Excluded
 Expected Need to Order: 50 - 15 = 35 ✓
 ```
+
+For sales-order demand, also verify a sales-only part with quantity 20, shipped
+5 and 5 allocated to unshipped shipments. With 8 in stock, of which 2 more are
+allocated to a held sales order, available stock is 1. Its deficit is
+15 - 5 - 1 = 9. Held sales orders do not add demand. A sales order for an
+assembly does not add its BOM components unless there is an actual build order.
 
 **Test Case 3**:
 ```

@@ -58,7 +58,7 @@ class PartToOrderSerializer(serializers.Serializer):
         decimal_places=15,
         coerce_to_string=False,
         label="Required",
-        help_text="Remaining quantity required by the selected build orders.",
+        help_text="Remaining quantity required by selected build and sales orders.",
     )
 
     allocated = serializers.DecimalField(
@@ -66,7 +66,7 @@ class PartToOrderSerializer(serializers.Serializer):
         decimal_places=15,
         coerce_to_string=False,
         label="Allocated",
-        help_text="Stock allocated to the selected build lines.",
+        help_text="Stock allocated to the selected build and sales lines.",
     )
 
     in_stock = serializers.DecimalField(
@@ -114,7 +114,7 @@ class PartToOrderSerializer(serializers.Serializer):
         decimal_places=15,
         coerce_to_string=False,
         label="Need To Order",
-        help_text="Calculated quantity needed to order (deficit - on_order).",
+        help_text="Deficit less purchase orders and uncompleted build output.",
     )
 
 

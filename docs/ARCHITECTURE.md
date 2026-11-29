@@ -8,7 +8,7 @@
   InvenTree's API context and displays a modal. Its part-detail links use the
   configured frontend base URL.
 - [`views.py`](../need_to_order/views.py) calculates shortages from InvenTree's
-  build, stock and purchase-order models.
+  build, sales-order, stock and purchase-order models.
 - [`serializers.py`](../need_to_order/serializers.py) validates and formats the
   response.
 
@@ -19,8 +19,10 @@ The [plugin guide](../PLUGIN_GUIDE.md) defines the response and calculation.
 ## Calculation flow
 
 1. Select build lines on PENDING or PRODUCTION builds. Aggregate unconsumed
-   requirements and allocations by BOM component, capping the allocation
-   deducted from each line at that line's remaining requirement.
+   requirements and allocations by BOM component. Add unshipped requirements
+   and unshipped allocations from PENDING, IN_PROGRESS and SHIPPED sales orders
+   for non-virtual parts. Cap the allocation deducted from each line at that
+   line's remaining requirement.
 2. Select in-stock items for those exact parts. Use InvenTree's bulk allocation
    helper to subtract build, open sales-order and open transfer-order
    allocations from each stock item's quantity. Sum the remaining available
@@ -40,7 +42,7 @@ behavior and over-allocation are described in the
 ## Access and errors
 
 The view requires authentication and uses Django ORM queries. It does not add
-per-model permission checks for builds, stock or purchase orders. The widget is
+per-model permission checks for builds, sales, stock or purchase orders. The widget is
 available to authenticated users when the UI integration is enabled.
 
 The endpoint validates its response with Django REST Framework serializers;

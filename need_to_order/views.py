@@ -14,8 +14,8 @@ class NeedToOrderView(APIView):
     """API view to calculate and return parts that need to be ordered.
 
     This view:
-    Calculates remaining build requirements, accounting for allocations, available
-    stock, and outstanding purchase orders.
+    Calculates remaining build and sales requirements, accounting for allocations,
+    available stock, outstanding purchase orders and active build output.
     """
 
     permission_classes = [permissions.IsAuthenticated]
@@ -27,12 +27,33 @@ class NeedToOrderView(APIView):
         from build.filters import annotate_allocated_quantity
         from build.models import Build, BuildLine
         from build.status_codes import BuildStatus
-        from django.db.models import F
-        from order.models import PurchaseOrderLineItem
-        from order.status_codes import PurchaseOrderStatus
+        from django.db.models import DecimalField, F, Q, Sum
+        from django.db.models.functions import Coalesce
+        from order.models import PurchaseOrderLineItem, SalesOrderLineItem
+        from order.status_codes import PurchaseOrderStatus, SalesOrderStatus
         from stock.models import StockItem
 
         parts_data = {}
+
+        def add_requirement(part_id, name, description, required, allocated):
+            if part_id not in parts_data:
+                parts_data[part_id] = {
+                    "part_id": part_id,
+                    "part_name": name,
+                    "part_description": description or "",
+                    "part_image_url": "",
+                    "required": 0,
+                    "allocated": 0,
+                    "in_stock": 0,
+                    "available": 0,
+                    "deficit": 0,
+                    "on_order": 0,
+                    "in_build": 0,
+                }
+            data = parts_data[part_id]
+            data["required"] += required
+            data["allocated"] += allocated
+            data["deficit"] += max(required - allocated, 0)
 
         build_lines = BuildLine.objects.filter(
             build__status__in=[BuildStatus.PENDING.value, BuildStatus.PRODUCTION.value]
@@ -54,25 +75,44 @@ class NeedToOrderView(APIView):
             "allocated",
         ):
             required = max(quantity - consumed, 0)
+            add_requirement(part_id, name, description, required, allocated)
 
-            if part_id not in parts_data:
-                parts_data[part_id] = {
-                    "part_id": part_id,
-                    "part_name": name,
-                    "part_description": description or "",
-                    "part_image_url": "",
-                    "required": 0,
-                    "allocated": 0,
-                    "in_stock": 0,
-                    "available": 0,
-                    "deficit": 0,
-                    "on_order": 0,
-                    "in_build": 0,
-                }
-            data = parts_data[part_id]
-            data["required"] += required
-            data["allocated"] += allocated
-            data["deficit"] += max(required - allocated, 0)
+        sales_lines = SalesOrderLineItem.objects.filter(
+            order__status__in=[
+                SalesOrderStatus.PENDING.value,
+                SalesOrderStatus.IN_PROGRESS.value,
+                SalesOrderStatus.SHIPPED.value,
+            ],
+            part__isnull=False,
+            part__virtual=False,
+            quantity__gt=F("shipped"),
+        ).annotate(
+            allocated=Coalesce(
+                Sum(
+                    "allocations__quantity",
+                    filter=Q(allocations__shipment__shipment_date__isnull=True),
+                ),
+                0,
+                output_field=DecimalField(),
+            )
+        )
+
+        for (
+            part_id,
+            name,
+            description,
+            quantity,
+            shipped,
+            allocated,
+        ) in sales_lines.values_list(
+            "part_id",
+            "part__name",
+            "part__description",
+            "quantity",
+            "shipped",
+            "allocated",
+        ):
+            add_requirement(part_id, name, description, quantity - shipped, allocated)
 
         stock_items = list(
             StockItem.objects.filter(StockItem.IN_STOCK_FILTER, part_id__in=parts_data)

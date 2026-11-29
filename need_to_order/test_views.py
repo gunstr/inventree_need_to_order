@@ -1,6 +1,7 @@
 """Tests for the need-to-order calculation."""
 
 import json
+from datetime import date
 from decimal import Decimal
 from types import SimpleNamespace
 
@@ -22,7 +23,7 @@ from order.models import (
     TransferOrderAllocation,
     TransferOrderLineItem,
 )
-from order.status_codes import PurchaseOrderStatus
+from order.status_codes import PurchaseOrderStatus, SalesOrderStatus
 from part.models import BomItem, Part
 from stock.models import StockItem, StockLocation
 from stock.status_codes import StockStatus
@@ -185,15 +186,18 @@ class NeedToOrderViewTest(TestCase):
         PurchaseOrderLineItem.objects.create(
             order=order, part=supplier_part, quantity=2
         )
+        customer = Company.objects.create(name="Customer", is_customer=True)
+        sale = SalesOrder.objects.create(reference="SO-0001", customer=customer)
+        SalesOrderLineItem.objects.create(order=sale, part=component, quantity=5)
 
         response, data = self.request()
         self.assertEqual(response.status_code, 200)
         self.assertEqual(data["total_count"], 1)
         part = data["parts"][0]
-        self.assertEqual(part["required"], 20)
+        self.assertEqual(part["required"], 25)
         self.assertEqual(part["on_order"], 2)
         self.assertEqual(part["in_build"], 13)
-        self.assertEqual(part["need_to_order"], 5)
+        self.assertEqual(part["need_to_order"], 10)
         self.assertEqual(data["total_in_build"], 13)
 
     def test_available_stock_excludes_allocations_and_unusable_stock(self):
@@ -332,7 +336,104 @@ class NeedToOrderViewTest(TestCase):
 
         _, data = self.request()
         part = data["parts"][0]
-        self.assertEqual(part["allocated"], 0)
+        self.assertEqual(part["required"], 110)
+        self.assertEqual(part["allocated"], 10)
         self.assertEqual(part["in_stock"], 50)
         self.assertEqual(part["available"], 35)
         self.assertEqual(part["need_to_order"], 65)
+
+    def test_sales_demand_uses_unshipped_and_unallocated_quantities(self):
+        part = Part.objects.create(name="Sale item", salable=True, purchaseable=True)
+        virtual = Part.objects.create(name="Service", salable=True, virtual=True)
+        customer = Company.objects.create(name="Customer", is_customer=True)
+        sale = SalesOrder.objects.create(
+            reference="SO-0001", customer=customer, status=SalesOrderStatus.IN_PROGRESS
+        )
+        line = SalesOrderLineItem.objects.create(
+            order=sale, part=part, quantity=20, shipped=5
+        )
+        stock = StockItem.objects.create(part=part, quantity=8)
+        SalesOrderAllocation.objects.create(line=line, item=stock, quantity=3)
+        shipment = SalesOrderShipment.objects.create(order=sale, reference="SHIP-1")
+        SalesOrderAllocation.objects.create(
+            line=line, shipment=shipment, item=stock, quantity=2
+        )
+        sent = SalesOrderShipment.objects.create(
+            order=sale, reference="SHIP-2", shipment_date=date(2026, 1, 1)
+        )
+        shipped_stock = StockItem.objects.create(
+            part=part, quantity=4, sales_order=sale
+        )
+        SalesOrderAllocation.objects.create(
+            line=line, shipment=sent, item=shipped_stock, quantity=4
+        )
+        SalesOrderLineItem.objects.create(order=sale, part=virtual, quantity=100)
+        SalesOrderLineItem.objects.create(order=sale, part=None, quantity=100)
+        SalesOrderLineItem.objects.create(order=sale, part=part, quantity=5, shipped=5)
+
+        held = SalesOrder.objects.create(
+            reference="SO-0002", customer=customer, status=SalesOrderStatus.ON_HOLD
+        )
+        held_line = SalesOrderLineItem.objects.create(
+            order=held, part=part, quantity=40
+        )
+        SalesOrderAllocation.objects.create(line=held_line, item=stock, quantity=2)
+        cancelled = SalesOrder.objects.create(
+            reference="SO-0003", customer=customer, status=SalesOrderStatus.CANCELLED
+        )
+        SalesOrderLineItem.objects.create(order=cancelled, part=part, quantity=100)
+        shipped = SalesOrder.objects.create(
+            reference="SO-0004", customer=customer, status=SalesOrderStatus.SHIPPED
+        )
+        SalesOrderLineItem.objects.create(
+            order=shipped, part=part, quantity=3, shipped=1
+        )
+
+        supplier = Company.objects.create(name="Supplier", is_supplier=True)
+        supplier_part = SupplierPart.objects.create(
+            part=part, supplier=supplier, SKU="S"
+        )
+        purchase = PurchaseOrder.objects.create(reference="PO-0001", supplier=supplier)
+        PurchaseOrderLineItem.objects.create(
+            order=purchase, part=supplier_part, quantity=2
+        )
+
+        _, data = self.request()
+        self.assertEqual(data["total_count"], 1)
+        result = data["parts"][0]
+        self.assertEqual(result["part_id"], part.pk)
+        self.assertEqual(
+            [
+                result[key]
+                for key in (
+                    "required",
+                    "allocated",
+                    "in_stock",
+                    "available",
+                    "deficit",
+                    "on_order",
+                    "need_to_order",
+                )
+            ],
+            [17, 5, 8, 1, 11, 2, 9],
+        )
+
+    def test_excess_sales_allocation_does_not_cover_another_line(self):
+        part = Part.objects.create(name="Assembly", salable=True, assembly=True)
+        component = Part.objects.create(name="Component", component=True)
+        BomItem.objects.create(part=part, sub_part=component, quantity=1)
+        customer = Company.objects.create(name="Customer", is_customer=True)
+        sale = SalesOrder.objects.create(reference="SO-0001", customer=customer)
+        first = SalesOrderLineItem.objects.create(order=sale, part=part, quantity=5)
+        SalesOrderLineItem.objects.create(order=sale, part=part, quantity=10)
+        stock = StockItem.objects.create(part=part, quantity=10)
+        SalesOrderAllocation.objects.create(line=first, item=stock, quantity=10)
+
+        _, data = self.request()
+        self.assertEqual(data["total_count"], 1)
+        result = data["parts"][0]
+        self.assertEqual(result["part_id"], part.pk)
+        self.assertEqual(result["required"], 15)
+        self.assertEqual(result["allocated"], 10)
+        self.assertEqual(result["available"], 0)
+        self.assertEqual(result["need_to_order"], 10)
