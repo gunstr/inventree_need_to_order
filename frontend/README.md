@@ -27,14 +27,6 @@ Install the required frontend libraries:
 npm install
 ```
 
-### Translate
-
-If you have translation support enabled, run:
-
-```bash
-npm run translate
-```
-
 ### Building
 
 To compile the frontend code, run:

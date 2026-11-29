@@ -32,11 +32,15 @@ class NeedToOrder(UrlsMixin, UserInterfaceMixin, InvenTreePlugin):
         """Configure custom URL endpoints for this plugin."""
         from django.urls import path
 
-        from .views import ExampleView
+        from .views import NeedToOrderView
 
         return [
-            # Provide path to a simple custom view - replace this with your own views
-            path("example/", ExampleView.as_view(), name="example-view"),
+            # API endpoint to calculate parts that need to be ordered
+            path(
+                "api/need-to-order/",
+                NeedToOrderView.as_view(),
+                name="need-to-order-api",
+            ),
         ]
 
     # User interface elements (from UserInterfaceMixin)
@@ -46,23 +50,24 @@ class NeedToOrder(UrlsMixin, UserInterfaceMixin, InvenTreePlugin):
     def get_ui_dashboard_items(self, request, context: dict, **kwargs):
         """Return a list of custom dashboard items to be rendered in the InvenTree user interface."""
 
-        # Example: only display for 'staff' users
-        if not request.user or not request.user.is_staff:
+        # Only display for authenticated users
+        if not request.user or not request.user.is_authenticated:
             return []
 
         items = []
 
         items.append({
             "key": "need-to-order-dashboard",
-            "title": "Need To Order Dashboard Item",
-            "description": "Custom dashboard item",
-            "icon": "ti:dashboard:outline",
+            "title": "Need To Order",
+            "description": "Parts needed for active build and sales orders",
+            "icon": "tabler:list-check",
             "source": self.plugin_static_file(
                 "Dashboard.js:RenderNeedToOrderDashboardItem"
             ),
             "context": {
-                # Provide additional context data to the dashboard item'bar': 'foo'
+                "api_endpoint": "/plugin/need-to-order/api/need-to-order/",
             },
+            "options": {"height": 2},
         })
 
         return items
