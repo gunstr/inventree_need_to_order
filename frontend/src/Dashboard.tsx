@@ -229,8 +229,8 @@ function NeedToOrderDashboardItem({
           </Paper>
 
           {/* Parts table */}
-          <div style={{ overflowX: 'auto' }}>
-            <Table striped highlightOnHover>
+          <div style={{ maxHeight: '60vh', overflow: 'auto' }}>
+            <Table striped highlightOnHover stickyHeader>
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th>Part Name</Table.Th>

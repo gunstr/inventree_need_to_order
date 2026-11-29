@@ -126,7 +126,8 @@ Expected On Order:
 - [ ] Numbers formatted with thousand separators
 - [ ] "Need To Order" values highlighted in red
 - [ ] All rows have "View" buttons
-- [ ] Table is scrollable on mobile
+- [ ] With enough rows to scroll, column headings remain visible
+- [ ] Table scrolls horizontally on mobile
 
 ### Test 3: Part Navigation
 **Objective**: Verify clicking View button navigates correctly

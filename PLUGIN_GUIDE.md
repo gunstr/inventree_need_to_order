@@ -113,7 +113,8 @@ does not fully reproduce InvenTree's variant and substitute handling.
       - View button to navigate to part details
     - Sorted by Need to Order (descending)
     - Striped rows with hover highlighting
-    - Modal grows with the table; scroll horizontally when it exceeds the screen
+    - Table headings stay visible when scrolling through long results; scroll
+      horizontally when the table exceeds the screen
 
 #### User Interactions
 - Click the widget to open the modal and recalculate
