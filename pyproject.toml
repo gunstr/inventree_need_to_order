@@ -27,7 +27,7 @@ classifiers = [
     "Framework :: InvenTree",
 ]
 [project.urls]
-Homepage = "https://my-project-url.com"
+Homepage = "https://github.com/gunstr/inventree_need_to_order"
 
 [project.entry-points."inventree_plugins"]
 NeedToOrder = "need_to_order.core:NeedToOrder"
