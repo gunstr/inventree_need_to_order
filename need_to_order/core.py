@@ -67,6 +67,7 @@ class NeedToOrder(UrlsMixin, UserInterfaceMixin, InvenTreePlugin):
             "context": {
                 "api_endpoint": "/plugin/need-to-order/api/need-to-order/",
             },
+            "options": {"height": 2},
         })
 
         return items

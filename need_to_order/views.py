@@ -25,7 +25,7 @@ class NeedToOrderView(APIView):
         """Calculate and return parts that need to be ordered."""
 
         from build.filters import annotate_allocated_quantity
-        from build.models import BuildLine
+        from build.models import Build, BuildLine
         from build.status_codes import BuildStatus
         from django.db.models import F
         from order.models import PurchaseOrderLineItem
@@ -67,6 +67,7 @@ class NeedToOrderView(APIView):
                     "available": 0,
                     "deficit": 0,
                     "on_order": 0,
+                    "in_build": 0,
                 }
             data = parts_data[part_id]
             data["required"] += required
@@ -102,20 +103,33 @@ class NeedToOrderView(APIView):
             )
             parts_data[supplier_part.part_id]["on_order"] += on_order_qty
 
+        builds = Build.objects.filter(
+            status__in=[BuildStatus.PENDING.value, BuildStatus.PRODUCTION.value],
+            part_id__in=parts_data,
+            quantity__gt=F("completed"),
+        ).values_list("part_id", "quantity", "completed")
+
+        for part_id, quantity, completed in builds:
+            parts_data[part_id]["in_build"] += quantity - completed
+
         parts_to_order = []
         total_deficit = 0
         total_on_order = 0
+        total_in_build = 0
         total_need_to_order = 0
 
         for data in parts_data.values():
             data["deficit"] = max(0, data["deficit"] - data["available"])
-            need_to_order = max(0, data["deficit"] - data["on_order"])
+            need_to_order = max(
+                0, data["deficit"] - data["on_order"] - data["in_build"]
+            )
 
             if need_to_order > 0:
                 data["need_to_order"] = need_to_order
                 parts_to_order.append(data)
                 total_deficit += data["deficit"]
                 total_on_order += data["on_order"]
+                total_in_build += data["in_build"]
                 total_need_to_order += need_to_order
 
         # Sort by need_to_order descending
@@ -126,6 +140,7 @@ class NeedToOrderView(APIView):
             "total_count": len(parts_to_order),
             "total_deficit": total_deficit,
             "total_on_order": total_on_order,
+            "total_in_build": total_in_build,
             "total_need_to_order": total_need_to_order,
         }
 

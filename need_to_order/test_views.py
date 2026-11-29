@@ -128,10 +128,73 @@ class NeedToOrderViewTest(TestCase):
         self.assertEqual(data["parts"][0]["available"], 0)
         self.assertEqual(data["parts"][0]["deficit"], 13.5)
         self.assertEqual(data["parts"][0]["on_order"], 7.5)
+        self.assertEqual(data["parts"][0]["in_build"], 0)
         self.assertEqual(data["parts"][0]["need_to_order"], 6)
         self.assertEqual(data["total_deficit"], 13.5)
         self.assertEqual(data["total_on_order"], 7.5)
+        self.assertEqual(data["total_in_build"], 0)
         self.assertEqual(data["total_need_to_order"], 6)
+
+    def test_active_build_output_reduces_need_to_order(self):
+        assembly = Part.objects.create(name="Assembly", assembly=True)
+        component = Part.objects.create(
+            name="Purchasable Assembly", assembly=True, purchaseable=True
+        )
+        BomItem.objects.create(part=assembly, sub_part=component, quantity=1)
+        Build.objects.create(
+            reference="BO-0001",
+            part=assembly,
+            quantity=20,
+            status=BuildStatus.PENDING.value,
+        )
+        Build.objects.create(
+            reference="BO-0002",
+            part=component,
+            quantity=10,
+            completed=2,
+            status=BuildStatus.PENDING.value,
+        )
+        Build.objects.create(
+            reference="BO-0003",
+            part=component,
+            quantity=8,
+            completed=3,
+            status=BuildStatus.PRODUCTION.value,
+        )
+        Build.objects.create(
+            reference="BO-0004",
+            part=component,
+            quantity=100,
+            status=BuildStatus.ON_HOLD.value,
+        )
+        Build.objects.create(
+            reference="BO-0005",
+            part=component,
+            quantity=100,
+            status=BuildStatus.COMPLETE.value,
+        )
+        supplier = Company.objects.create(name="Supplier", is_supplier=True)
+        supplier_part = SupplierPart.objects.create(
+            part=component, supplier=supplier, SKU="PART"
+        )
+        order = PurchaseOrder.objects.create(
+            reference="PO-0001",
+            supplier=supplier,
+            status=PurchaseOrderStatus.PLACED.value,
+        )
+        PurchaseOrderLineItem.objects.create(
+            order=order, part=supplier_part, quantity=2
+        )
+
+        response, data = self.request()
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(data["total_count"], 1)
+        part = data["parts"][0]
+        self.assertEqual(part["required"], 20)
+        self.assertEqual(part["on_order"], 2)
+        self.assertEqual(part["in_build"], 13)
+        self.assertEqual(part["need_to_order"], 5)
+        self.assertEqual(data["total_in_build"], 13)
 
     def test_available_stock_excludes_allocations_and_unusable_stock(self):
         assembly = Part.objects.create(name="Assembly", assembly=True)
@@ -185,10 +248,11 @@ class NeedToOrderViewTest(TestCase):
                     "available",
                     "deficit",
                     "on_order",
+                    "in_build",
                     "need_to_order",
                 )
             ],
-            [90, 20, 50, 25, 45, 10, 35],
+            [90, 20, 50, 25, 45, 10, 0, 35],
         )
 
         StockItem.objects.filter(pk=stock.pk).update(quantity=100)

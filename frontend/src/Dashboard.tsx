@@ -34,6 +34,7 @@ interface PartToOrder {
   available: number;
   deficit: number;
   on_order: number;
+  in_build: number;
   need_to_order: number;
 }
 
@@ -43,6 +44,7 @@ interface NeedToOrderResponse {
   total_count: number;
   total_deficit: number;
   total_on_order: number;
+  total_in_build: number;
   total_need_to_order: number;
 }
 
@@ -126,7 +128,7 @@ function NeedToOrderDashboardItem({
         <Stack gap='md'>
           {/* Summary section */}
           <Paper withBorder p='md' radius='md'>
-            <SimpleGrid cols={{ base: 1, sm: 2, md: 4 }} spacing='sm'>
+            <SimpleGrid cols={{ base: 1, sm: 2, md: 5 }} spacing='sm'>
               <div>
                 <Text size='sm' color='dimmed'>
                   Parts to Order
@@ -145,6 +147,15 @@ function NeedToOrderDashboardItem({
                 </Text>
                 <NumberFormatter
                   value={data.total_on_order}
+                  thousandSeparator
+                />
+              </div>
+              <div>
+                <Text size='sm' color='dimmed'>
+                  Total In Build
+                </Text>
+                <NumberFormatter
+                  value={data.total_in_build}
                   thousandSeparator
                 />
               </div>
@@ -172,6 +183,7 @@ function NeedToOrderDashboardItem({
                   <Table.Th align='right'>Available</Table.Th>
                   <Table.Th align='right'>Deficit</Table.Th>
                   <Table.Th align='right'>On Order</Table.Th>
+                  <Table.Th align='right'>In Build</Table.Th>
                   <Table.Th align='right'>Need To Order</Table.Th>
                   <Table.Th align='center'>Action</Table.Th>
                 </Table.Tr>
@@ -219,6 +231,12 @@ function NeedToOrderDashboardItem({
                     <Table.Td align='right'>
                       <NumberFormatter
                         value={part.on_order}
+                        thousandSeparator
+                      />
+                    </Table.Td>
+                    <Table.Td align='right'>
+                      <NumberFormatter
+                        value={part.in_build}
                         thousandSeparator
                       />
                     </Table.Td>

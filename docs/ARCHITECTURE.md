@@ -27,9 +27,11 @@ The [plugin guide](../PLUGIN_GUIDE.md) defines the response and calculation.
    stock by part and subtract it from the aggregated requirements.
 3. Select unreceived lines on PENDING or PLACED purchase orders, convert
    supplier packs to base units and aggregate them by part.
-4. Subtract on-order quantities, retain parts with a positive need to order,
-   sort them by need descending, and serialize the results and displayed-row
-   totals.
+4. Select PENDING or PRODUCTION builds for the demanded parts and aggregate
+   each build's uncompleted output quantity.
+5. Subtract purchase-order quantities and active build output, retain parts
+   with a positive need to order, sort them by need descending, and serialize
+   the results and displayed-row totals.
 
 The calculation supports fractional quantities. Exact-part matching, held-order
 behavior and over-allocation are described in the

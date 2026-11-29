@@ -15,7 +15,8 @@ The plugin calculates which parts need to be ordered using the following logic:
 3. **Subtract Allocations**: Subtracts stock allocated to each selected build line, capped at that line's remaining requirement
 4. **Subtract Available Stock**: Subtracts unallocated in-stock quantity of the exact part
 5. **Subtract On-Order Quantities**: Subtracts unreceived quantities from purchase orders (status `PENDING` or `PLACED`), converted from supplier packs to base units
-6. **Filter Results**: Only includes parts where `need_to_order > 0`
+6. **Subtract Active Build Output**: Subtracts uncompleted quantities from builds for the required part (status `PENDING` or `PRODUCTION`)
+7. **Filter Results**: Only includes parts where `need_to_order > 0`
 
 ### Formula
 
@@ -27,16 +28,18 @@ In Stock = physical in-stock quantity of the exact part, including allocated sto
 Available = in-stock quantity not allocated to builds, sales, or transfer orders
 Deficit = max(0, sum(max(0, line required - line allocated)) - Available)
 On Order = sum of unreceived quantities in supplier packs converted to base units
-Need to Order = max(0, Deficit - On Order)
+In Build = sum of quantity - completed on active builds for the part
+Need to Order = max(0, Deficit - On Order - In Build)
 ```
 
 The per-line cap prevents excess allocation on one build from covering another.
 Allocated shows the actual quantity, including any excess. Stock and purchase
-orders are matched to the exact part; unallocated variant or substitute stock is
-not included automatically, although variant or substitute stock already allocated
-to a selected build line is counted. Held build orders and purchase orders are
-excluded, but allocations to held builds or open held sales/transfer orders still
-reduce Available.
+orders and build output are matched to the exact part; unallocated variant or
+substitute stock is not included automatically, although variant or substitute
+stock already allocated to a selected build line is counted. Held build orders
+and purchase orders are excluded, but allocations to held builds or open held
+sales/transfer orders still reduce Available. Active builds of the part
+(PENDING or PRODUCTION) reduce Need to Order by their uncompleted output quantity.
 Quantities may be fractional; summary totals include only displayed parts.
 
 ## Components
@@ -125,12 +128,14 @@ permission checks.
       "available": 10,
       "deficit": 100,
       "on_order": 50,
+      "in_build": 0,
       "need_to_order": 50
     }
   ],
   "total_count": 1,
   "total_deficit": 100,
   "total_on_order": 50,
+  "total_in_build": 0,
   "total_need_to_order": 50
 }
 ```
@@ -146,10 +151,12 @@ permission checks.
 - `available`: In-stock quantity not allocated to builds or orders
 - `deficit`: Remaining requirement after selected-build allocations and available stock
 - `on_order`: Total quantity in active purchase orders not yet received
+- `in_build`: Uncompleted quantity on active builds for this part
 - `need_to_order`: Calculated quantity that needs to be ordered
 - `total_count`: Number of parts that need to be ordered
 - `total_deficit`: Sum of deficits for displayed parts
 - `total_on_order`: Sum of on-order quantities for displayed parts
+- `total_in_build`: Sum of uncompleted active build quantities for displayed parts
 - `total_need_to_order`: Sum of need-to-order quantities for displayed parts
 
 ## Configuration

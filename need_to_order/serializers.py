@@ -23,6 +23,7 @@ class PartToOrderSerializer(serializers.Serializer):
             "available",
             "deficit",
             "on_order",
+            "in_build",
             "need_to_order",
         ]
 
@@ -100,6 +101,14 @@ class PartToOrderSerializer(serializers.Serializer):
         help_text="Quantity currently on order.",
     )
 
+    in_build = serializers.DecimalField(
+        max_digits=50,
+        decimal_places=15,
+        coerce_to_string=False,
+        label="In Build",
+        help_text="Uncompleted quantity on active build orders.",
+    )
+
     need_to_order = serializers.DecimalField(
         max_digits=50,
         decimal_places=15,
@@ -120,6 +129,7 @@ class NeedToOrderResponseSerializer(serializers.Serializer):
             "total_count",
             "total_deficit",
             "total_on_order",
+            "total_in_build",
             "total_need_to_order",
         ]
 
@@ -148,6 +158,14 @@ class NeedToOrderResponseSerializer(serializers.Serializer):
         coerce_to_string=False,
         label="Total On Order",
         help_text="Total quantity on order across all parts.",
+    )
+
+    total_in_build = serializers.DecimalField(
+        max_digits=50,
+        decimal_places=15,
+        coerce_to_string=False,
+        label="Total In Build",
+        help_text="Total uncompleted quantity on active build orders.",
     )
 
     total_need_to_order = serializers.DecimalField(

@@ -91,12 +91,13 @@ Expected On Order:
    - Available
    - Deficit
    - On Order
+   - In Build
    - Need To Order (red badge)
    - View button
 
 **Expected Results**:
 - [ ] Modal title shows "Need To Order"
-- [ ] Summary section shows totals (4 cards)
+- [ ] Summary section shows totals (5 cards)
 - [ ] Table displays the parts that still need ordering
 - [ ] Numbers formatted with thousand separators
 - [ ] "Need To Order" values highlighted in red
@@ -228,10 +229,20 @@ Verify calculations with known values:
 Build line: Part X, Qty 100, Consumed 60 → Required 40
 Assume no allocated or in-stock quantity → Deficit 40
 Purchase Order: Part X, Qty 20, Received 0 → On Order 20
-Expected Need to Order: 40 - 20 = 20 ✓
+Active build for Part X: Qty 10, Completed 2 → In Build 8
+Expected Need to Order: 40 - 20 - 8 = 12 ✓
 ```
 
 **Test Case 2**:
+```
+Build line: Part Y, Qty 50, Consumed 0 → Required 50
+Assume no allocated or in-stock quantity → Deficit 50
+Build order: Part Y, Qty 20, Completed 5, PENDING → In Build 15
+Build order: Part Y, Qty 100, ON_HOLD → Excluded
+Expected Need to Order: 50 - 15 = 35 ✓
+```
+
+**Test Case 3**:
 ```
 Build line 1: Part Y, Qty 50, Consumed 10 → Required 40
 Build line 2: Part Y, Qty 30, Consumed 5 → Required 25
@@ -243,7 +254,7 @@ Aggregated On Order: 20 + 20 = 40
 Expected Need to Order: 65 - 40 = 25 ✓
 ```
 
-**Test Case 3**:
+**Test Case 4**:
 ```
 Required 100, allocated to selected builds 20
 In Stock 50, including 5 allocated elsewhere → Available 25
