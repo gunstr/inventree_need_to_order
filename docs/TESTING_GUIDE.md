@@ -91,7 +91,7 @@ Expected On Order:
 **Steps**:
 1. Navigate to InvenTree Dashboard
 2. Locate the "Need To Order" widget
-3. Click "Calculate & View Parts" button
+3. Check that the widget shows zero, then click the widget
 4. Verify the empty-results message
 5. Reduce Part A's purchase order quantity to 30 and calculate again
 
@@ -105,7 +105,7 @@ Expected On Order:
 **Objective**: Verify UI displays correctly
 
 **Steps**:
-1. Use the shortage created in Test 1 and click "Calculate & View Parts"
+1. Use the shortage created in Test 1 and click the widget
 2. Wait for modal to open
 3. Verify all columns are visible:
    - Part Name
@@ -126,7 +126,8 @@ Expected On Order:
 - [ ] Numbers formatted with thousand separators
 - [ ] "Need To Order" values highlighted in red
 - [ ] All rows have "View" buttons
-- [ ] Table is scrollable on mobile
+- [ ] With enough rows to scroll, column headings remain visible
+- [ ] Table scrolls horizontally on mobile
 
 ### Test 3: Part Navigation
 **Objective**: Verify clicking View button navigates correctly
@@ -147,13 +148,14 @@ Expected On Order:
 **Steps**:
 1. Close the modal if open
 2. In the test instance, use browser developer tools to block the plugin API request
-3. Click "Calculate & View Parts"
+3. Click the widget
 4. Wait for the error
 
 **Expected Results**:
 - [ ] Loading spinner shows during calculation
-- [ ] Error alert appears if request fails
+- [ ] Error icon appears in the widget and an error alert appears in the modal
 - [ ] Error message is descriptive
+- [ ] After unblocking the request, Retry loads the results
 - [ ] Browser console shows error details
 
 ### Test 5: Empty Results
@@ -162,11 +164,12 @@ Expected On Order:
 **Steps**:
 1. Use a test instance with no pending or production builds and no unshipped
    lines on pending, in-progress or shipped sales orders
-2. Click "Calculate & View Parts"
+2. Click the widget
 3. Result should show no parts
 
 **Expected Results**:
 - [ ] Modal opens
+- [ ] Widget count is zero
 - [ ] "No parts to order" message displays
 - [ ] Table and summary are not displayed
 
@@ -174,17 +177,18 @@ Expected On Order:
 **Objective**: Verify plugin can recalculate multiple times
 
 **Steps**:
-1. Click "Calculate & View Parts"
+1. Click the widget
 2. Wait for modal
 3. Close modal
-4. Click "Calculate & View Parts" again
+4. Click the widget again
 5. Close the modal and modify test data in another browser tab
-6. Click "Calculate & View Parts" again
+6. Click the widget again
 7. Verify new data is displayed
 
 **Expected Results**:
 - [ ] Each calculation fetches fresh data
 - [ ] Changes to build orders are reflected
+- [ ] Widget count matches the number of distinct parts in the table
 - [ ] No stale data is shown
 - [ ] Loading state works consistently
 
@@ -195,7 +199,7 @@ Expected On Order:
 1. Create 50+ test parts
 2. Create 10+ build orders
 3. Create 20+ purchase orders
-4. Click "Calculate & View Parts"
+4. Click the widget
 5. Measure response time
 
 **Expected Results**:
@@ -212,7 +216,7 @@ Expected On Order:
 2. Try to access dashboard without logging in
 3. Log in as non-staff user
 4. Verify widget is visible
-5. Click "Calculate & View Parts"
+5. Click the widget
 
 **Expected Results**:
 - [ ] Dashboard requires authentication
@@ -298,7 +302,7 @@ On Order 10 → Need to Order 45
 After each change, verify:
 - [ ] Dashboard still loads
 - [ ] Widget is visible
-- [ ] "Calculate & View Parts" button works
+- [ ] Widget loads the count and opens the modal when clicked
 - [ ] Modal opens and closes correctly
 - [ ] Table displays data
 - [ ] Part navigation works
@@ -311,8 +315,8 @@ After each change, verify:
 | Issue | Solution |
 |-------|----------|
 | Widget not visible | Check the plugin and interface integration are enabled, then add it to the dashboard |
-| Button is clipped | Resize the dashboard widget |
-| Button does nothing | Check browser console for errors, verify API endpoint |
+| Widget contents are clipped | Resize the dashboard widget |
+| Widget does nothing | Check browser console for errors, verify API endpoint |
 | Unexpected API response | Check URL integration and look for a redirect in the browser network tab |
 | Modal doesn't open | Check network tab in DevTools, verify backend is running |
 | Data not updating | Try refreshing page, check calculation in SQL query |
